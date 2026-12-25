@@ -1062,7 +1062,7 @@ async function boot(): Promise<void> {
   scene.add(island);
   const anchors = island.anchors;
   // 柔和海天空气透视：让远景/海面/山坡产生纵深层次（夜色会由 SunsetController 同步变色）。
-  scene.fog = new FogExp2(0xcde8ff, 0.0026);
+  scene.fog = new FogExp2(0xd8ecff, 0.0022);
   // 真实海岸尺度（220m 海岛 + 130m 外灯塔）：FogExp2 密度压低，远景仍清晰而有空气透视。
   const heroCamera = anchors.camera_hero ?? {
     position: [-40.8, 18.188, 33] as [number, number, number],
@@ -1124,10 +1124,10 @@ async function boot(): Promise<void> {
   let hdri: HdriEnvironment | null = null;
   const hdriCandidate = new HdriEnvironment({
     url: 'assets/skybox/shinkai_sky.hdr',
-    backgroundIntensity: 1.0,
-    // 本地适配：升级补丁的 0.75 环境光会冲淡太阳阴影（Gate 6）；压到 0.04 保留材质自然色与清晰投影。
-    environmentIntensity: 0.04,
-    rotationY: 2.75,
+    backgroundIntensity: 1.05,
+    // 本地适配：P0 补丁的 0.62 环境光 + 后置太阳方向会让石桥/角色阴影发灰；压到 0.08 保留 P0 海天/崖壁色彩与清晰投影。
+    environmentIntensity: 0.08,
+    rotationY: 1.95,
   });
   try {
     const loadedHdri = await hdriCandidate.load(engine.renderer, scene);

@@ -71,7 +71,7 @@ HALF = 110.0
 WORLD = 2.0 * HALF
 SEA_Y = -6.0
 Y_MIN = -6.0
-Y_MAX = 26.0
+Y_MAX = 42.0
 SEED = 20261225
 
 SEA_L = 3.0          # 离岸指数下沉长度 (m)
@@ -235,11 +235,11 @@ E_CTRL = [
     # 路径以北 → 西半岛
     (-22, -22, 5.0), (-20, -28, 7.2), (-16, -34, 9.8), (-12, -40, 12.0), (-10, -47, 13.0),
     (-30, -38, 11.5), (-40, -42, 14.0), (-50, -46, 14.8), (-60, -46, 15.6),
-    (-68, -38, 17.2), (-74, -28, 18.5), (-82, -32, 20.0), (-88, -24, 21.5),
-    (-88, -10, 22.0), (-82, -4, 20.5), (-86, 8, 20.0), (-82, 18, 19.0),
+    (-68, -38, 23.5), (-74, -28, 27.0), (-82, -32, 31.5), (-88, -24, 34.5),
+    (-88, -10, 35.0), (-82, -4, 29.5), (-86, 8, 27.0), (-82, 18, 23.0),
     # 西北岸内侧
-    (-30, -50, 14.0), (-40, -54, 14.6), (-50, -57, 15.0), (-58, -58, 15.4),
-    (-66, -54, 16.8), (-76, -50, 18.0), (-86, -42, 19.5), (-92, -32, 20.5),
+    (-30, -50, 15.5), (-40, -54, 17.5), (-50, -57, 19.5), (-58, -58, 22.0),
+    (-66, -54, 26.5), (-76, -50, 30.0), (-86, -42, 33.0), (-92, -32, 34.0),
     # 西高地南坡
     (-80, 30, 17.0), (-86, 42, 14.8), (-94, 42, 13.0),
     # 滑草山丘以南 / 以西
@@ -801,8 +801,8 @@ road_mask = 1.0 - ss(1.18, 1.66, np.minimum(PD, BD))
 dist_pb = np.minimum(PD, BD)
 shoulder = (1.0 - ss(1.62, 2.75, dist_pb))
 # 岩壁：坡度 + 海崖区 + 噪声
-rock_w = np.clip(ss(27.0, 42.0, slope_deg + 9.0 * n2) + 0.30 * ss(0.45, 0.9, CLIFF) * ss(8.0, 18.0, slope_deg)
-                 + 0.18 * ss(0.55, 0.95, CLIFF) * ss(0.15, 0.6, n2), 0.0, 1.0)
+rock_w = np.clip(ss(21.0, 35.0, slope_deg + 8.5 * n2) + 0.42 * ss(0.35, 0.85, CLIFF) * ss(6.0, 16.0, slope_deg)
+                 + 0.22 * ss(0.50, 0.92, CLIFF) * ss(0.10, 0.55, n2), 0.0, 1.0)
 rock_w *= (1.0 - road_mask * 0.92)
 # 沙滩：低海拔 + 沙滩海岸
 sand_w = np.clip((1.0 - ss(1.35, 2.75, H + 0.45 * n2)) * (1.0 - ss(0.32, 0.68, CLIFF)), 0.0, 1.0)
@@ -861,15 +861,17 @@ rock = mix(rockA, rockB, 0.40) * (0.92 + 0.14 * (n2[..., None] + 0.5)) * np.arra
 # 岩壁层理：按坡度方向轻微变暗
 rock = rock * (0.86 + 0.14 * ss(30.0, 65.0, slope_deg)[..., None])
 
-dirt = mix(dirtA, dirtB, 0.35)
-dirt = dirt * np.array([1.06, 1.0, 0.92], np.float32)
-# 车辙：深色压实带 + 中间略亮草屑 + 辙边碎石亮线
-dirt = dirt * (1.0 - 0.20 * rut[..., None])
-edge_gravel = np.clip(shoulder * (1.0 - road_mask), 0.0, 1.0) * (0.35 + 0.35 * ss(0.1, 0.5, n2))
-dirt = mix(dirt, mix(rockB, sandB, 0.35) * 0.95, edge_gravel[..., None] * 0.75)
-# 路面与草地的斑驳过渡（草根挤入）
-grass_in_road = road_mask * (0.10 + 0.15 * np.clip(n2 * 1.4 + 0.2, 0.0, 1.0))
-dirt = mix(dirt, grass * np.array([0.95, 0.95, 0.72], np.float32), grass_in_road[..., None] * 0.5)
+# P1 精修：浅灰黄海岸砂砾土路（替代深巧克力红棕色，贴合文档图 1/2 质感）
+dirt_base = mix(dirtA, sandA, 0.44)
+dirt = np.clip(dirt_base * np.array([1.32, 1.24, 1.08], np.float32), 0.0, 1.0)
+# 车辙：浅压实砂土带 + 中央微亮砾石脊 + 路缘碎石与杂草自然侵蚀
+dirt = dirt * (1.0 - 0.14 * rut[..., None])
+center_ridge = np.exp(-((lat_use / 0.32) ** 2)) * core
+dirt = mix(dirt, mix(sandB, grass * 0.96, 0.38), center_ridge[..., None] * 0.32)
+edge_gravel = np.clip(shoulder * (1.0 - road_mask * 0.75), 0.0, 1.0) * (0.45 + 0.45 * ss(0.05, 0.48, n2))
+dirt = mix(dirt, mix(rockB, sandB, 0.48) * 1.08, edge_gravel[..., None] * 0.82)
+grass_in_road = road_mask * (0.12 + 0.18 * np.clip(n2 * 1.4 + 0.22, 0.0, 1.0))
+dirt = mix(dirt, grass * np.array([0.98, 0.98, 0.76], np.float32), grass_in_road[..., None] * 0.48)
 
 paved = stoneA * np.array([1.10, 1.08, 1.02], np.float32) * (0.94 + 0.12 * n2[..., None])
 # 斑马线：浅色磨旧白漆（保留石面纹理）
@@ -1404,10 +1406,10 @@ def build_anchors(sample, slope_fn):
         "coordinate_system": "three.js-Y-up-meters",
         "water_y": 0.0,
         "land_fraction": round(LAND_POLY_frac(), 4),
-        "shore_bounds": {"minX": -110, "maxX": 110, "minZ": -110, "maxZ": 110, "minY": -6, "maxY": 26},
+        "shore_bounds": {"minX": -110, "maxX": 110, "minZ": -110, "maxZ": 110, "minY": -6, "maxY": Y_MAX},
         "shore_height": {"url": "assets/textures/shore_height.png", "width": 512, "height": 512,
-                         "minX": -110, "maxX": 110, "minZ": -110, "maxZ": 110, "minY": -6, "maxY": 26,
-                         "row0": "minZ", "col0": "minX", "encoding": "y=-6+(v/255)*32",
+                         "minX": -110, "maxX": 110, "minZ": -110, "maxZ": 110, "minY": -6, "maxY": Y_MAX,
+                         "row0": "minZ", "col0": "minX", "encoding": f"y={Y_MIN:g}+(v/255)*{Y_MAX - Y_MIN:g}",
                          "note": "row r -> z = -110 + (r+0.5)/512*220, col c -> x = -110 + (c+0.5)/512*220; 由最终可见网格 BVH 采样"},
         "terrain_textures": {
             "albedo": "assets/textures/terrain_baked_albedo.jpg",

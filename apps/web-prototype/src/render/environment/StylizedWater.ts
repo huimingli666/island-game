@@ -255,54 +255,55 @@ void main() {
   float shimmer = 0.55 + 0.45 * sin( p.x * 0.27 + p.y * 0.19 + uTime * 0.55 );
   baseColor += vec3( 0.12, 0.27, 0.25 ) * caustic * uCausticStrength * shimmer * ( 1.0 - depthMix * 0.72 );
 
-  // 岸线柔和白沫：紧贴有机弯曲海岸线的主沫带 + 温柔次级浪线（无方形发光框）
-  float foamNoise = valueNoise( p * 0.42 + vec2( uTime * 0.10, uTime * 0.06 ) ) * 0.62 +
-                    valueNoise( p * 0.95 - vec2( uTime * 0.07, 0.0 ) ) * 0.38;
-  float shoreBand = ( 1.0 - smoothstep( 0.0, uShoreWidthM, waterDepth + ( foamNoise - 0.5 ) * 1.1 ) ) * shoreInsideMask;
-  float waveScroll = sin( waterDepth * 1.65 - uTime * 1.15 ) * 0.5 + 0.5;
-  float breakerLine = smoothstep( 1.2, 0.0, abs( waterDepth - 3.0 ) ) * waveScroll * foamNoise * 0.38 * shoreInsideMask;
-  // R05：贴岸二次浪线（真实地形驱动：沿水深 0.4m / 1.1m 两条动态白沫带）。
-  float foamRoll = 0.5 + 0.5 * sin( waterDepth * 4.2 + uTime * 1.25 );
-  float innerCrest = smoothstep( 0.58, 0.0, abs( waterDepth - 0.42 - foamRoll * 0.28 ) ) * ( 0.45 + 0.55 * foamNoise );
-  float outerCrest = smoothstep( 0.72, 0.0, abs( waterDepth - 1.05 - foamRoll * 0.35 ) ) * foamNoise * 0.55;
-  float foam = clamp(
-    shoreBand * ( 0.48 + 0.52 * foamNoise ) + breakerLine + innerCrest * 0.42 + outerCrest * 0.32,
-    0.0,
-    1.0
-  );
-  foam *= 1.0 - smoothstep( 0.0, 0.32, depthMix );
-  vec3 foamColor = vec3( 0.94, 0.99, 1.0 );
-  baseColor = mix( baseColor, foamColor, foam * 0.72 );
+  // P0：多层推进式拍岸白浪（基于真实 shore_height.png 水深）
+  float foamNoise = valueNoise( p * 0.36 + vec2( uTime * 0.12, uTime * 0.07 ) ) * 0.60 +
+                    valueNoise( p * 0.92 - vec2( uTime * 0.09, -uTime * 0.05 ) ) * 0.40;
+  float shoreBand = ( 1.0 - smoothstep( 0.0, uShoreWidthM * 0.95, waterDepth + ( foamNoise - 0.5 ) * 1.35 ) ) * shoreInsideMask;
+  float surfPhase = waterDepth * 1.45 - uTime * 1.35 + foamNoise * 1.4;
+  float surfWaves = pow( max( 0.0, sin( surfPhase ) ), 6.0 );
+  float surfZone = smoothstep( 6.5, 0.8, waterDepth ) * smoothstep( 0.05, 0.55, waterDepth ) * shoreInsideMask;
+  float breaker = surfWaves * surfZone * ( 0.45 + 0.55 * foamNoise );
+  float foam = clamp( shoreBand * ( 0.58 + 0.42 * foamNoise ) + breaker * 0.85, 0.0, 1.0 );
+  foam *= 1.0 - smoothstep( 0.0, 0.38, depthMix );
+  vec3 foamColor = vec3( 0.96, 0.99, 1.0 );
+  baseColor = mix( baseColor, foamColor, foam * 0.84 );
 
-  // 双频动态波纹法线（告别平坦塑料海面，驱动真实菲涅尔天光反射与新海诚碎光）。
-  // 远程衰减：俯瞰/远海减少高频波纹叠加，避免摩尔纹网格；近岸湾内保留完整碎光。
+  // P0：中远海有效的多频海浪法线（衰减区间放宽到 120m–720m，消除塑料平板海面）
+  // 本地适配：P0 把衰减区间放宽到 120–720m 后俯瞰出现明显摩尔纹网格；收紧到 35–180m，
+  // 近岸保留 P0 的多频波法线与碎金波光，远海恢复平滑。
   float waveFar = 1.0 - smoothstep( 35.0, 180.0, vViewDepth ) * 0.95;
-  float waveAmp = mix( 0.055, 0.10, smoothstep( 0.0, 0.5, depthMix ) ) * waveFar;
-  float nx = ( cos( p.x * 0.48 + uTime * 1.35 + p.y * 0.18 ) * 0.65
-             + sin( p.y * 0.85 - uTime * 1.15 - p.x * 0.32 ) * 0.45
-             + cos( p.x * 1.95 - uTime * 2.1 ) * 0.13 ) * waveAmp;
-  float nz = ( sin( p.y * 0.54 - uTime * 1.55 + p.x * 0.22 ) * 0.65
-             + cos( p.x * 0.78 + uTime * 1.25 + p.y * 0.28 ) * 0.45
-             + sin( p.y * 2.15 + uTime * 1.85 ) * 0.13 ) * waveAmp;
+  float waveAmp = mix( 0.075, 0.115, smoothstep( 0.0, 0.45, depthMix ) ) * waveFar;
+  float nA = valueNoise( p * 0.24 + vec2( uTime * 0.35, uTime * 0.22 ) );
+  float nB = valueNoise( p * 0.58 - vec2( uTime * 0.48, -uTime * 0.31 ) );
+  float nx = ( cos( p.x * 0.34 + p.y * 0.22 + uTime * 1.25 ) * 0.55
+             + sin( p.y * 0.68 - p.x * 0.28 - uTime * 1.05 ) * 0.35
+             + ( nA - 0.5 ) * 0.65 + ( nB - 0.5 ) * 0.35 ) * waveAmp;
+  float nz = ( sin( p.y * 0.38 - p.x * 0.26 - uTime * 1.40 ) * 0.55
+             + cos( p.x * 0.62 + p.y * 0.31 + uTime * 1.15 ) * 0.35
+             + ( nB - 0.5 ) * 0.65 - ( nA - 0.5 ) * 0.35 ) * waveAmp;
   vec3 waveNormal = normalize( vec3( nx, 1.0, nz ) );
 
   vec3 viewDir = normalize( cameraPosition - vWorldPosition );
   float ndotv = clamp( dot( waveNormal, viewDir ), 0.0, 1.0 );
-  float fresnel = pow( 1.0 - ndotv, 3.4 );
-  vec3 skyReflection = mix( uHorizonColor, vec3( 0.56, 0.84, 1.0 ), 0.48 );
-  vec3 color = mix( baseColor, skyReflection, fresnel * 0.52 );
+  float fresnel = pow( 1.0 - ndotv, 3.2 );
+  vec3 skyReflection = mix( uHorizonColor, vec3( 0.52, 0.80, 0.98 ), 0.42 );
+  vec3 color = mix( baseColor, skyReflection, fresnel * 0.62 );
 
-  // 真实波峰法线驱动的暖阳碎光（宽泛金光 + 锐利星芒高光）
+  // P0：逆光太阳碎金波光长廊（宽泛反光 + 高频闪烁星芒）
   vec3 sunDir = normalize( uSunDirection );
   vec3 halfDir = normalize( sunDir + viewDir );
   float ndoth = max( dot( waveNormal, halfDir ), 0.0 );
-  float broadGlint = pow( ndoth, 48.0 ) * 0.42;
-  float sharpGlint = pow( ndoth, 240.0 ) * 1.45;
-  float sparkle = pow( max( 0.0, valueNoise( p * 1.45 + vec2( uTime * 0.36, -uTime * 0.24 ) ) ), 3.6 );
-  color += uSunColor * ( broadGlint + sharpGlint * ( 0.45 + sparkle * 1.15 ) );
+  float sparkleMask = smoothstep( 0.38, 0.82, valueNoise( p * 1.35 + vec2( uTime * 0.42, -uTime * 0.28 ) ) );
+  float broadGlint = pow( ndoth, 36.0 ) * 0.58;
+  float sharpGlint = pow( ndoth, 220.0 ) * ( 1.25 + sparkleMask * 1.85 );
+  color += uSunColor * ( broadGlint + sharpGlint ) * ( 1.0 - foam * 0.65 );
 
-  // 远海强地平线雾化融合（420m–850m 彻底隐入天色，俯瞰也绝无直角海边）
-  float horizonHaze = clamp( smoothstep( 120.0, 820.0, vViewDepth ) * 0.88 + ( 1.0 - exp( -vViewDepth * 0.0022 ) ) * 0.32, 0.0, 1.0 );
+  // 远海强地平线雾化融合（与 scene.fog 0xd8ecff 同步，消除海平线断层）
+  float horizonHaze = clamp(
+    smoothstep( 140.0, 780.0, vViewDepth ) * 0.86 + ( 1.0 - exp( -vViewDepth * 0.0022 ) ) * 0.28,
+    0.0,
+    1.0
+  );
   color = mix( color, uHorizonColor, horizonHaze );
 
   gl_FragColor = vec4( color, 1.0 );

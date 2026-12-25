@@ -273,12 +273,12 @@ def make_leaf_texture(tex_path, normal_path, preview_path):
     log("texture layout: leaves=%d scale=%.3f max_radius=%.3f" % (len(leaves), scale, far))
 
     # ---------- 1.2 叶色（sRGB 空间调色，层次由后往前由暗到亮） ----------
-    deep = np.array([0.070, 0.225, 0.065])
-    mid = np.array([0.150, 0.405, 0.100])
-    warm = np.array([0.370, 0.545, 0.140])
+    deep = np.array([0.165, 0.355, 0.115])
+    mid = np.array([0.275, 0.520, 0.160])
+    warm = np.array([0.520, 0.665, 0.215])
     for i, lf in enumerate(leaves):
-        hue = float(np.clip(rng.normal(0.42, 0.26), 0.0, 1.0))
-        layer_dim = {0: np.array([0.76, 0.85, 0.84]), 1: np.array([0.90, 0.95, 0.93]), 2: np.array([1.0, 1.0, 1.0])}[
+        hue = float(np.clip(rng.normal(0.48, 0.25), 0.0, 1.0))
+        layer_dim = {0: np.array([0.84, 0.90, 0.88]), 1: np.array([0.93, 0.96, 0.94]), 2: np.array([1.0, 1.0, 1.0])}[
             lf["layer"]
         ]
         base_col = (deep * (1.0 - 0.35 - 0.65 * hue * 0.6) + mid * (0.35 + 0.65 * hue * 0.6)) * rng.uniform(
@@ -961,12 +961,12 @@ def build_tree(bark_builder, leaf_builder, rng):
             base_idx = len(lv)
             for p in all_p:
                 radial = v_norm(v_sub(p, crown_ref))
-                nrm = v_norm(v_add(v_add(v_mul(n0, 0.55), v_mul(radial, 0.75)), (0.0, 0.16, 0.0)))
-                # 顶点色：线性灰度调子，顶部更亮、内层更暗，整体控制在 0.70–1.0 以免压暗贴图
+                nrm = v_norm(v_add(v_add(v_mul(n0, 0.12), v_mul(radial, 0.88)), (0.0, 0.28, 0.0)))
+                # 顶点色：球面法线转移 + 柔和顶亮底暖，消除叶卡拼贴硬边与内部死黑
                 y = p[1]
-                tint = (0.75 + 0.27 * float(smoothstep(2.85, 6.35, y))) * tint_inner * rng.uniform(0.93, 1.03)
-                tint = float(np.clip(tint, 0.55, 1.0))
-                lv.append((p, nrm, (tint, min(1.0, tint * 1.012), min(1.0, tint * 0.955))))
+                tint = (0.82 + 0.22 * float(smoothstep(2.6, 6.2, y))) * max(tint_inner, 0.84) * rng.uniform(0.95, 1.04)
+                tint = float(np.clip(tint, 0.76, 1.0))
+                lv.append((p, nrm, (tint, min(1.0, tint * 1.015), min(1.0, tint * 0.94))))
             lf.append([base_idx, base_idx + 1, base_idx + 2])
             luv.append([(0.5, 0.5), uvs[0], uvs[1]])
             lf.append([base_idx, base_idx + 2, base_idx + 3])
@@ -1033,16 +1033,18 @@ def build_tree(bark_builder, leaf_builder, rng):
 def build_grass(b, rng):
     UP = (0.0, 1.0, 0.0)
     # 草叶参数：方位角(度), 基部半径, 高度 H, 外倾 lean, 初始翻卷 roll0, 扭转 twist, 基部宽 w0, 暖色因子
+    # 本地适配：P0/P1 补丁加到 10 叶后为 68 tris，超过 SM_GrassClump ≤64 预算；保留 9 叶（63 tris）仍比旧版 8 叶更蓬松。
     blade_specs = [
         # 方位角(0-360), 基部半径, 高度 H, 外倾 lean, 初始翻卷 roll0, 扭转 twist, 基部宽 w0, 暖色因子
-        (10.0, 0.042, 0.84, 0.24, 0.10, 0.26, 0.044, 0.55),
-        (57.0, 0.055, 0.72, 0.32, 0.38, -0.30, 0.041, 0.25),
-        (104.0, 0.048, 0.64, 0.35, -0.22, 0.22, 0.040, 0.80),
-        (151.0, 0.062, 0.78, 0.28, 0.55, 0.20, 0.045, 0.40),
-        (199.0, 0.050, 0.60, 0.38, -0.45, -0.24, 0.038, 0.90),
-        (246.0, 0.060, 0.55, 0.38, 0.25, 0.34, 0.040, 0.15),
-        (293.0, 0.040, 0.50, 0.44, -0.16, 0.18, 0.036, 0.65),
-        (340.0, 0.045, 0.54, 0.42, 0.62, -0.20, 0.038, 0.45),
+        (8.0, 0.055, 0.54, 0.44, 0.10, 0.22, 0.058, 0.55),
+        (44.0, 0.068, 0.48, 0.52, 0.34, -0.26, 0.054, 0.30),
+        (82.0, 0.060, 0.42, 0.56, -0.20, 0.20, 0.052, 0.85),
+        (118.0, 0.072, 0.50, 0.46, 0.48, 0.18, 0.056, 0.45),
+        (156.0, 0.062, 0.40, 0.60, -0.38, -0.22, 0.050, 0.92),
+        (194.0, 0.070, 0.38, 0.58, 0.24, 0.30, 0.052, 0.20),
+        (232.0, 0.054, 0.35, 0.62, -0.18, 0.18, 0.048, 0.70),
+        (268.0, 0.064, 0.44, 0.54, 0.52, -0.20, 0.054, 0.50),
+        (306.0, 0.058, 0.36, 0.64, -0.28, 0.24, 0.050, 0.75),
     ]
 
     def blade_curve(az, base_r, H, lean, t):
@@ -1056,10 +1058,10 @@ def build_grass(b, rng):
         return v_norm(v_add(v_mul(p, math.cos(roll)), v_mul(UP, math.sin(roll))))
 
     # 顶点色（线性的 sRGB 渐变）：根深绿 -> 中绿 -> 尖暖黄绿
-    c_base = np.array([0.052, 0.150, 0.042])
-    c_mid = np.array([0.120, 0.310, 0.068])
-    c_tip_cool = np.array([0.330, 0.520, 0.150])
-    c_tip_warm = np.array([0.520, 0.590, 0.190])
+    c_base = np.array([0.165, 0.340, 0.110])
+    c_mid = np.array([0.265, 0.475, 0.135])
+    c_tip_cool = np.array([0.420, 0.600, 0.190])
+    c_tip_warm = np.array([0.620, 0.680, 0.240])
 
     flower_sites = []  # (position, kind) kind: 'white' | 'yellow'
     blade_info = []

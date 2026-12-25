@@ -1,11 +1,11 @@
 {
   "schema": "route2-asset-build-report/1",
-  "date": "2026-12-25T06:15:58.102Z",
+  "date": "2026-12-25T08:25:08.019Z",
   "project": "光之积木岛 · 路线2 Blender→Three.js 资产构建",
   "command": "pnpm run assets:build --validate-only",
   "validateOnly": true,
   "heroOnly": false,
-  "durationMs": 42,
+  "durationMs": 33,
   "durationSec": 0,
   "environment": {
     "node": "v24.22.3",
@@ -271,7 +271,7 @@
       "file": "apps/web-prototype/public/assets/models/SM_CoastalTree.glb",
       "name": "SM_CoastalTree",
       "label": "海岸树",
-      "bytes": 367832,
+      "bytes": 370204,
       "triangles": 1926,
       "uniqueTriangles": 1926,
       "nodeCount": 1,
@@ -284,7 +284,7 @@
         {
           "name": "T_FoliageLeafCluster",
           "mimeType": "image/png",
-          "bytes": 289258,
+          "bytes": 291630,
           "embedded": true,
           "width": null,
           "height": null
@@ -487,22 +487,23 @@
       "file": "apps/web-prototype/public/assets/models/SM_FpvMounts.glb",
       "name": "SM_FpvMounts",
       "label": "R07 FPV 草坡车把/过山车安全杆",
-      "bytes": 193660,
-      "triangles": 4836,
-      "uniqueTriangles": 4836,
-      "nodeCount": 53,
-      "meshCount": 51,
+      "bytes": 232872,
+      "triangles": 5976,
+      "uniqueTriangles": 5976,
+      "nodeCount": 76,
+      "meshCount": 73,
       "materialNames": [
-        "M_FpvMetalDark",
-        "M_FpvSleeveDark",
-        "M_FpvGlove",
-        "M_FpvSleeve",
-        "M_FpvGauge",
-        "M_FpvGaugeNeedle",
-        "M_FpvMetal",
+        "M_SledIron",
         "M_FpvRubber",
-        "M_FpvAccent",
+        "M_PoppyWhiteWorn",
+        "M_PoppyJoint",
+        "M_PoppyTealWorn",
+        "M_SledWood",
+        "M_SledWoodDark",
         "M_FpvGaugeWarm",
+        "M_FpvMetal",
+        "M_FpvAccent",
+        "M_FpvMetalDark",
         "M_FpvPad"
       ],
       "images": [],
@@ -511,19 +512,19 @@
       "hasTextures": false,
       "bbox": {
         "min": [
-          -0.6148,
-          -0.4442,
-          -0.16
+          -0.6201,
+          -0.3584,
+          -0.77
         ],
         "max": [
-          0.6148,
-          0.19,
-          0.6137
+          0.6201,
+          0.1675,
+          0.4513
         ],
         "size": [
-          1.2296,
-          0.6342,
-          0.7737
+          1.2402,
+          0.5259,
+          1.2213
         ]
       },
       "roots": [
@@ -532,6 +533,7 @@
       ],
       "empties": [
         "SM_GrassSled_HandleBar",
+        "Mount_SledPuppy",
         "SM_Coaster_SafetyBar"
       ],
       "mounts": {},
@@ -540,15 +542,15 @@
       "hero": false,
       "status": "ok",
       "issues": [],
-      "meshNodeCount": 51
+      "meshNodeCount": 73
     },
     {
       "file": "apps/web-prototype/public/assets/models/SM_GrassClump.glb",
       "name": "SM_GrassClump",
       "label": "草丛簇",
-      "bytes": 7296,
-      "triangles": 58,
-      "uniqueTriangles": 58,
+      "bytes": 7632,
+      "triangles": 63,
+      "uniqueTriangles": 63,
       "nodeCount": 1,
       "meshCount": 1,
       "materialNames": [
@@ -561,19 +563,19 @@
       "hasTextures": false,
       "bbox": {
         "min": [
-          -0.3016,
-          -0.0127,
-          -0.2814
+          -0.3014,
+          -0.0143,
+          -0.3317
         ],
         "max": [
-          0.2929,
-          0.8254,
-          0.3012
+          0.3234,
+          0.5018,
+          0.3161
         ],
         "size": [
-          0.5944,
-          0.8381,
-          0.5826
+          0.6247,
+          0.5161,
+          0.6478
         ]
       },
       "roots": [
@@ -808,7 +810,7 @@
       "file": "apps/web-prototype/public/assets/models/SM_Viaduct.glb",
       "name": "SM_Viaduct",
       "label": "石拱高架桥",
-      "bytes": 753604,
+      "bytes": 753608,
       "triangles": 10804,
       "uniqueTriangles": 10804,
       "nodeCount": 1,
@@ -816,8 +818,8 @@
       "materialNames": [
         "M_StoneMoss",
         "M_Stone",
-        "M_StoneDark",
         "M_StoneLight",
+        "M_StoneDark",
         "M_MetalDark",
         "M_LampWarm",
         "M_WoodSleeper",
@@ -860,9 +862,9 @@
       "file": "apps/web-prototype/public/assets/models/coastal_island.glb",
       "name": "coastal_island",
       "label": "海岸海岛地形",
-      "bytes": 1676340,
-      "triangles": 65000,
-      "uniqueTriangles": 65000,
+      "bytes": 1677288,
+      "triangles": 64997,
+      "uniqueTriangles": 64997,
       "nodeCount": 2,
       "meshCount": 2,
       "materialNames": [
@@ -873,7 +875,7 @@
         {
           "name": "r02_albedo_512",
           "mimeType": "image/jpeg",
-          "bytes": 35301,
+          "bytes": 36298,
           "embedded": true,
           "width": null,
           "height": null
@@ -885,17 +887,17 @@
       "bbox": {
         "min": [
           -110,
-          -6.0139,
+          -6.0141,
           -110
         ],
         "max": [
           110,
-          21.8215,
+          36.9194,
           110
         ],
         "size": [
           220,
-          27.8354,
+          42.9334,
           220
         ]
       },
@@ -911,8 +913,8 @@
       "status": "ok",
       "issues": [],
       "meshNodeCount": 2,
-      "visibleTriangles": 52000,
-      "collisionTriangles": 13000
+      "visibleTriangles": 51999,
+      "collisionTriangles": 12998
     }
   ],
   "heroSummary": {
@@ -1032,9 +1034,9 @@
   },
   "totals": {
     "models": 15,
-    "totalBytes": 8512912,
-    "totalMB": 8.12,
-    "totalTriangles": 153946,
+    "totalBytes": 8555784,
+    "totalMB": 8.16,
+    "totalTriangles": 155088,
     "ok": 15,
     "warn": 0,
     "error": 0,

@@ -429,10 +429,10 @@ def add_arch_wedge(mb, cx, cy, r_in, r_out, a0, a1, z0, z1, mat, xf=None, clamp_
     faces = [
         (0, 2, 3, 1),  # front (+Z, 外法线朝 +Z)
         (4, 5, 7, 6),  # back (-Z, 外法线朝 -Z)
-        (0, 4, 5, 1),  # intrados (朝拱洞内侧)
-        (2, 3, 7, 6),  # extrados (朝拱背外侧)
-        (0, 2, 6, 4),  # a0 端面
-        (1, 5, 7, 3),  # a1 端面
+        (0, 1, 5, 4),  # intrados (修复：法线朝拱洞内侧，消除背面剔除锯齿破面)
+        (2, 6, 7, 3),  # extrados (修复：法线朝拱背外侧)
+        (0, 4, 6, 2),  # a0 端面 (法线朝外)
+        (1, 3, 7, 5),  # a1 端面 (法线朝外)
     ]
     mb.add(verts, faces, mat, False)
 
@@ -675,13 +675,13 @@ def build_viaduct():
         loft(-2.55, 0.9, 1.09, 2.00, 0.99, 1.87, SM)
         loft(0.9, 6.9, 0.99, 1.87, 0.80, 1.80, S)
         # 加厚基础（带倒角） + 台阶压顶
-        add_box(mb, (px, -1.95, 0.0), (2.62, 1.32, 4.52), SD, bevel=0.09)
+        add_box(mb, (px, -1.95, 0.0), (2.62, 1.32, 4.52), SM, bevel=0.09)
         add_box(mb, (px, -1.24, 0.0), (2.34, 0.16, 4.18), S)
         # 分水尖（前后两侧，三角棱柱）
         tri = [(px - 1.02, 1.72), (px + 1.02, 1.72), (px, 2.50)]
-        add_prism_y(mb, tri, -2.42, 1.45, SD)
+        add_prism_y(mb, tri, -2.42, 1.45, S)
         tri_b = [(px - 1.02, -1.72), (px + 1.02, -1.72), (px, -2.50)]
-        add_prism_y(mb, tri_b, -2.42, 1.45, SD)
+        add_prism_y(mb, tri_b, -2.42, 1.45, S)
         # 分水尖顶部压石
         for sz in (1.0, -1.0):
             add_box(mb, (px, 1.56, sz * 2.10), (1.45, 0.16, 0.85), S)
@@ -703,7 +703,7 @@ def build_viaduct():
     # ---------------- 3.2 石砌拱圈（每跨 14 块楔形拱石，交替微凸，拱顶加长拱心石）+ 桥肩墙
     N_VOUS = 14
     for sx in SPANS:
-        gap = math.radians(0.55)
+        gap = 0.0
         clamp = None
         if sx > 0:
             clamp = (-99.0, 28.0)

@@ -166,136 +166,102 @@ def make_root(name: str):
     return root
 
 
+def add_box_part(name, loc, size, material, parent, rot=(0.0, 0.0, 0.0), bevel=0.004):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
+    obj = bpy.context.object
+    obj.name = name
+    # 同步网格数据名：Blender 默认 Cube 网格名会被路线2 校验器判为残留默认 Cube。
+    obj.data.name = f"{name}_mesh"
+    obj.scale = size
+    obj.rotation_euler = rot
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel > 0:
+        mod = obj.modifiers.new("Bevel", "BEVEL")
+        mod.width = bevel
+        mod.segments = 2
+        bpy.ops.object.modifier_apply(modifier="Bevel")
+    assign(obj, material)
+    smooth(obj)
+    obj.parent = parent
+    return obj
+
+
 def build_grass_sled_handlebar(materials):
     root = make_root("SM_GrassSled_HandleBar")
-    # U 型金属车把（多段圆管，中段向前微弯）
+    mat_wood = make_material("M_SledWood", "#9c744c", metallic=0.0, roughness=0.88)
+    mat_wood_dark = make_material("M_SledWoodDark", "#6e4e31", metallic=0.0, roughness=0.92)
+    mat_iron = make_material("M_SledIron", "#4c545c", metallic=0.82, roughness=0.46)
+    mat_white_worn = make_material("M_PoppyWhiteWorn", "#dcd7cc", metallic=0.12, roughness=0.52)
+    mat_teal_worn = make_material("M_PoppyTealWorn", "#3c8d91", metallic=0.15, roughness=0.48)
+    mat_joint = make_material("M_PoppyJoint", "#2d3238", metallic=0.75, roughness=0.42)
+
+    # 1. 木板滑草车车头甲板（7 根带间隙与微高低差的横排木板 + 两侧纵梁）
+    for i in range(7):
+        z_pos = -0.14 - i * 0.095
+        y_jitter = ((i % 3) - 1) * 0.003
+        plank_mat = mat_wood if i % 2 == 0 else mat_wood_dark
+        add_box_part(f"SM_Sled_Plank_{i:02d}", (0.0, -0.14 + y_jitter, z_pos), (0.58, 0.026, 0.084), plank_mat, root)
+        for sx in (-0.23, 0.23):
+            cylinder_tube(f"SM_Sled_Bolt_{i}_{int(sx > 0)}", (sx, -0.125 + y_jitter, z_pos), 0.008, 0.01, mat_iron, root, vertices=8)
+    for side, sx in (("L", -0.23), ("R", 0.23)):
+        add_box_part(f"SM_Sled_Rail_{side}", (sx, -0.17, -0.43), (0.055, 0.042, 0.68), mat_wood_dark, root)
+
+    # 2. 铸铁转向柱底座 + 螺栓压块（对标文档图 2）
+    cylinder_tube("SM_HandleBar_BaseFlange", (0.0, -0.115, -0.16), 0.072, 0.032, mat_iron, root, vertices=16)
+    cylinder_between("SM_HandleBar_Stem", (0.0, -0.11, -0.16), (0.0, 0.02, -0.10), 0.034, mat_iron, root, vertices=16)
+    add_box_part("SM_HandleBar_Clamp", (0.0, 0.025, -0.10), (0.11, 0.068, 0.075), mat_iron, root, bevel=0.01)
+
+    # 3. 做旧金属弯把 + 深色防滑橡胶握把
     path = [
-        (-0.43, -0.03, 0.05),
-        (-0.38, -0.005, 0.005),
-        (-0.30, 0.01, -0.025),
-        (-0.16, 0.02, -0.05),
-        (0.0, 0.025, -0.06),
-        (0.16, 0.02, -0.05),
-        (0.30, 0.01, -0.025),
-        (0.38, -0.005, 0.005),
-        (0.43, -0.03, 0.05),
+        (-0.44, -0.015, 0.03), (-0.34, 0.005, -0.03), (-0.18, 0.022, -0.08),
+        (0.0, 0.028, -0.10), (0.18, 0.022, -0.08), (0.34, 0.005, -0.03), (0.44, -0.015, 0.03),
     ]
-    for index in range(len(path) - 1):
-        cylinder_between(
-            f"SM_HandleBar_Tube_{index:02d}",
-            path[index],
-            path[index + 1],
-            0.023,
-            materials["metal"],
-            root,
-            vertices=20,
-        )
-    # 防滑握把（深色橡胶 + 橙色端环）
+    for idx in range(len(path) - 1):
+        cylinder_between(f"SM_HandleBar_Tube_{idx:02d}", path[idx], path[idx + 1], 0.024, mat_iron, root, vertices=20)
     for side, sign in (("L", -1), ("R", 1)):
-        grip_a = (sign * 0.31, 0.005, -0.02)
-        grip_b = (sign * 0.455, -0.04, 0.068)
-        cylinder_between(f"SM_HandleBar_Grip_{side}", grip_a, grip_b, 0.034, materials["rubber"], root, vertices=20)
-        cap_a = (sign * 0.445, -0.035, 0.062)
-        cap_b = (sign * 0.475, -0.047, 0.08)
-        cylinder_between(f"SM_HandleBar_GripCap_{side}", cap_a, cap_b, 0.038, materials["accent"], root, vertices=20)
-    # 中央转向柱/夹具 + 小平台
-    cylinder_between("SM_HandleBar_Stem", (0.0, 0.02, -0.06), (0.0, -0.24, -0.02), 0.035, materials["metal"], root, vertices=20)
-    ellipsoid("SM_HandleBar_Clamp", (0.0, 0.02, -0.06), (0.075, 0.05, 0.06), materials["metalDark"], root)
-    # 防水仪表：金属外圈 + 发光青色表盘 + 暖色指针
-    gauge_y = 0.13
-    gauge_z = -0.075
-    cylinder_tube(
-        "SM_HandleBar_GaugeRim",
-        (0.0, gauge_y, gauge_z),
-        0.085,
-        0.045,
-        materials["metal"],
-        root,
-        rotation=(math.radians(90), 0.0, 0.0),
-    )
-    cylinder_tube(
-        "SM_HandleBar_GaugeFace",
-        (0.0, gauge_y, gauge_z + 0.024),
-        0.07,
-        0.012,
-        materials["gauge"],
-        root,
-        rotation=(math.radians(90), 0.0, 0.0),
-    )
-    cylinder_tube(
-        "SM_HandleBar_GaugeNeedle",
-        (0.02, gauge_y + 0.015, gauge_z + 0.034),
-        0.009,
-        0.09,
-        materials["gaugeNeedle"],
-        root,
-        rotation=(math.radians(90), math.radians(35), 0.0),
-        vertices=8,
-    )
-    # 仪表支架
-    cylinder_between("SM_HandleBar_GaugeArm", (0.0, 0.08, -0.09), (0.0, 0.09, -0.045), 0.016, materials["metalDark"], root, vertices=12)
-    # 波比白手套双手 + 青绿袖口 + 橙色腕环 + 前臂
+        cylinder_between(f"SM_HandleBar_Grip_{side}", (sign * 0.30, 0.008, -0.045), (sign * 0.455, -0.02, 0.04), 0.034, materials["rubber"], root, vertices=20)
+
+    # 4. 波比分节机械双手 + 白青烤漆前臂
     for side, sign in (("L", -1), ("R", 1)):
-        grip_point = Vector((sign * 0.385, -0.008, 0.022))
-        # 手掌（包住握把上方）
-        ellipsoid(
-            f"SM_HandleBar_Palm_{side}",
-            (grip_point.x, grip_point.y + 0.045, grip_point.z + 0.015),
-            (0.078, 0.06, 0.085),
-            materials["glove"],
+        gx, gy, gz = sign * 0.37, 0.005, -0.005
+        add_box_part(
+            f"SM_Poppy_HandPlate_{side}",
+            (gx, gy + 0.042, gz + 0.018),
+            (0.115, 0.046, 0.11),
+            mat_white_worn,
             root,
-            rotation=(math.radians(-18), 0.0, sign * math.radians(12)),
+            rot=(math.radians(-16), 0.0, sign * math.radians(10)),
+            bevel=0.012,
         )
-        # 四指（从握把上方弯到前侧）
-        for finger in range(4):
-            offset = (finger - 1.5) * 0.036
-            finger_a = (grip_point.x + offset, grip_point.y + 0.055, grip_point.z - 0.005)
-            finger_b = (grip_point.x + offset, grip_point.y + 0.005, grip_point.z + 0.075)
-            cylinder_between(
-                f"SM_HandleBar_Finger_{side}_{finger}",
-                finger_a,
-                finger_b,
-                0.019,
-                materials["glove"],
+        for f_idx in range(4):
+            fx = gx + sign * (-0.042 + f_idx * 0.028)
+            add_box_part(
+                f"SM_Poppy_FingerA_{side}_{f_idx}",
+                (fx, gy + 0.038, gz - 0.042),
+                (0.022, 0.024, 0.044),
+                mat_white_worn,
                 root,
-                vertices=12,
+                rot=(math.radians(32), 0.0, 0.0),
+                bevel=0.004,
             )
-        # 拇指（斜向上扣住握把）
-        thumb_a = (grip_point.x - sign * 0.045, grip_point.y + 0.04, grip_point.z + 0.035)
-        thumb_b = (grip_point.x - sign * 0.005, grip_point.y + 0.075, grip_point.z - 0.005)
-        cylinder_between(f"SM_HandleBar_Thumb_{side}", thumb_a, thumb_b, 0.022, materials["glove"], root, vertices=12)
-        # 前臂（朝相机方向延伸，出画面下缘）
-        forearm_a = (grip_point.x + sign * 0.025, grip_point.y - 0.06, grip_point.z + 0.12)
-        forearm_b = (sign * 0.5, -0.34, 0.56)
-        cylinder_between(
-            f"SM_HandleBar_Forearm_{side}",
-            forearm_a,
-            forearm_b,
-            0.095,
-            materials["sleeve"],
-            root,
-            vertices=20,
-            radius_top=0.072,
-        )
-        # 青绿袖口 + 橙色腕环
-        cylinder_between(
-            f"SM_HandleBar_Cuff_{side}",
-            (grip_point.x + sign * 0.012, grip_point.y - 0.02, grip_point.z + 0.075),
-            (grip_point.x + sign * 0.03, grip_point.y - 0.085, grip_point.z + 0.16),
-            0.102,
-            materials["sleeveDark"],
-            root,
-            vertices=20,
-        )
-        cylinder_between(
-            f"SM_HandleBar_WristBand_{side}",
-            (grip_point.x + sign * 0.018, grip_point.y - 0.045, grip_point.z + 0.1),
-            (grip_point.x + sign * 0.023, grip_point.y - 0.065, grip_point.z + 0.125),
-            0.108,
-            materials["accent"],
-            root,
-            vertices=20,
-        )
+            add_box_part(
+                f"SM_Poppy_FingerB_{side}_{f_idx}",
+                (fx, gy + 0.004, gz - 0.056),
+                (0.020, 0.036, 0.022),
+                mat_joint,
+                root,
+                rot=(math.radians(-12), 0.0, 0.0),
+                bevel=0.003,
+            )
+        cylinder_between(f"SM_Poppy_Wrist_{side}", (gx + sign * 0.02, gy + 0.015, gz + 0.075), (gx + sign * 0.05, gy - 0.015, gz + 0.14), 0.046, mat_joint, root, vertices=16)
+        cylinder_between(f"SM_Poppy_Forearm_{side}", (gx + sign * 0.05, gy - 0.015, gz + 0.14), (gx + sign * 0.14, gy - 0.12, gz + 0.42), 0.068, mat_white_worn, root, vertices=20, radius_top=0.082)
+        cylinder_between(f"SM_Poppy_TealBand_{side}", (gx + sign * 0.07, gy - 0.04, gz + 0.20), (gx + sign * 0.10, gy - 0.07, gz + 0.29), 0.075, mat_teal_worn, root, vertices=20, radius_top=0.079)
+
+    # 5. 车头小金毛挂点
+    puppy_mount = bpy.data.objects.new("Mount_SledPuppy", None)
+    bpy.context.collection.objects.link(puppy_mount)
+    puppy_mount.location = (0.0, -0.125, -0.46)
+    puppy_mount.parent = root
     return root
 
 

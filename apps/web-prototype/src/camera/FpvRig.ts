@@ -396,6 +396,19 @@ export class FpvRig {
       this.camera.updateProjectionMatrix();
     }
     this.foregroundRoot.visible = this.active && this.firstPerson;
+    if (this.foregroundRoot.visible) {
+      const sledPuppy = this.foregroundRoot.getObjectByName('SM_Sled_PuppyPassenger');
+      if (sledPuppy) {
+        const speedRatio = clamp(Math.abs(this.targetForwardSpeed) / 14, 0, 1);
+        const t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+        sledPuppy.position.y = -0.105 + Math.sin(t * (7 + speedRatio * 8)) * (0.006 + speedRatio * 0.010);
+        sledPuppy.rotation.z = -this.smoothedRoll * 1.4;
+        const tail = sledPuppy.getObjectByName('SK_GoldenPuppy_TailPivot');
+        if (tail) {
+          tail.rotation.y = Math.sin(t * (10 + speedRatio * 10)) * 0.45;
+        }
+      }
+    }
     this.syncState();
   }
 

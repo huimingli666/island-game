@@ -16,10 +16,12 @@ import {
   BufferGeometry,
   ClampToEdgeWrapping,
   Color,
+  DataTexture,
   DirectionalLight,
   DoubleSide,
   Group,
   HemisphereLight,
+  IcosahedronGeometry,
   InstancedMesh,
   LinearFilter,
   Matrix4,
@@ -28,6 +30,8 @@ import {
   MeshStandardMaterial,
   Object3D,
   Quaternion,
+  RGBAFormat,
+  RepeatWrapping,
   SRGBColorSpace,
   Texture,
   TextureLoader,
@@ -157,9 +161,9 @@ const SHADOW_EXTENT = 54;
 const SUN_DIRECTION = new Vector3(0.55, 0.72, 0.42).normalize();
 const SUN_TARGET = new Vector3(-10, 8, 18);
 const SUN_DISTANCE = 82;
-const MAX_TREES = 14;
-const GRASS_CLUMP_MAX = 220;
-const GRASS_BLADE_MAX = 7500;
+const MAX_TREES = 12;
+const GRASS_CLUMP_MAX = 170;
+const GRASS_BLADE_MAX = 1550;
 
 function emptyBuckets(): Buckets {
   return { matte: [], metal: [], gloss: [], emissive: [] };
@@ -468,6 +472,60 @@ function pointToSegmentDistance(
   return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 }
 
+function createProceduralWoodTexture(): DataTexture {
+  const size = 256;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const u = x / size;
+      const v = y / size;
+      // 柔和木纹纤维 + 细微年轮扰动 + 轻微旧化暗纹
+      const grain =
+        Math.sin((v * 26 + Math.sin(u * 6.283 * 2 + v * 5) * 0.75) * 3.14159) * 0.5 + 0.5;
+      const fine =
+        Math.sin((v * 92 + u * 11) * 3.14159) * 0.5 + 0.5;
+      const plankSeam = (y % 64 < 2 || y % 64 > 62) ? 0.62 : 1.0;
+      const wear = 0.86 + 0.14 * Math.sin(u * 18.8 + v * 9.4);
+      const shade = (0.76 + grain * 0.18 + fine * 0.06) * plankSeam * wear;
+      const idx = (y * size + x) * 4;
+      data[idx] = Math.min(255, Math.round(168 * shade));
+      data[idx + 1] = Math.min(255, Math.round(124 * shade));
+      data[idx + 2] = Math.min(255, Math.round(82 * shade));
+      data[idx + 3] = 255;
+    }
+  }
+  const tex = new DataTexture(data, size, size, RGBAFormat);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapS = RepeatWrapping;
+  tex.wrapT = RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createProceduralWornMetalTexture(): DataTexture {
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const streak = Math.sin(x * 0.35 + Math.sin(y * 0.9) * 1.4) * 0.5 + 0.5;
+      const speck = Math.sin(x * 1.7 + y * 2.3) * Math.cos(x * 0.8 - y * 1.5);
+      const val = Math.max(0.32, Math.min(0.85, 0.48 + streak * 0.22 + speck * 0.12));
+      const c = Math.round(val * 255);
+      const idx = (y * size + x) * 4;
+      data[idx] = c;
+      data[idx + 1] = c;
+      data[idx + 2] = c;
+      data[idx + 3] = 255;
+    }
+  }
+  const tex = new DataTexture(data, size, size, RGBAFormat);
+  tex.wrapS = RepeatWrapping;
+  tex.wrapT = RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class BlenderIslandScene extends Group {
   readonly anchors: BlenderIslandAnchors;
   readonly sunLight: DirectionalLight;
@@ -513,15 +571,15 @@ export class BlenderIslandScene extends Group {
     this.anchorsUrl = anchorsUrl;
     this.anchors = {} as BlenderIslandAnchors;
     // 先占位，load() 完成前不读取；App 在 await load 后才使用。
-    this.sunLight = new DirectionalLight(0xfff0d4, 3.0);
-    this.hemiLight = new HemisphereLight(0xbce3ff, 0x5e7d52, 0.1);
+    this.sunLight = new DirectionalLight(0xffebd0, 3.0);
+    this.hemiLight = new HemisphereLight(0xbbe0ff, 0x7c8e63, 0.12);
     this.water = new StylizedWater({
       width: 4600,
       depth: 4600,
-      shallowColor: 0x35d6c2,
-      midColor: 0x0f74c2,
-      deepColor: 0x06316f,
-      horizonColor: 0xbfe3ff,
+      shallowColor: 0x4cd6cb,
+      midColor: 0x1680c8,
+      deepColor: 0x0f4c7a,
+      horizonColor: 0xd8ecff,
       sunColor: 0xfff0d2,
       sunDirection: [SUN_DIRECTION.x, SUN_DIRECTION.y, SUN_DIRECTION.z],
       maxDepthM: 16,
@@ -576,7 +634,17 @@ export class BlenderIslandScene extends Group {
     const gltfs = Object.fromEntries(results) as unknown as GltfSet;
     const textureLoader = new TextureLoader();
     const terrainTextures = this.anchors.terrain_textures ?? {};
-    const [albedo, normal, roughness, shoreTexture] = await Promise.all([
+    const [
+      albedo,
+      normal,
+      roughness,
+      shoreTexture,
+      cliffRockTex,
+      cliffRockNormal,
+      viaductStoneAlbedo,
+      viaductStoneNormal,
+      viaductStoneRough,
+    ] = await Promise.all([
       textureLoader.loadAsync(
         terrainTextures.albedo ? `assets/${terrainTextures.albedo.replace(/^assets\//, '')}` : `${TEXTURE_BASE}terrain_baked_albedo.jpg`,
       ),
@@ -587,6 +655,11 @@ export class BlenderIslandScene extends Group {
         terrainTextures.roughness ? `assets/${terrainTextures.roughness.replace(/^assets\//, '')}` : `${TEXTURE_BASE}terrain_baked_rough.jpg`,
       ),
       textureLoader.loadAsync(this.anchors.shore_height?.url ?? `${TEXTURE_BASE}shore_height.png`),
+      textureLoader.loadAsync(`${TEXTURE_BASE}cliff_rock_albedo.jpg`).catch(() => null),
+      textureLoader.loadAsync(`${TEXTURE_BASE}cliff_rock_normal.jpg`).catch(() => null),
+      textureLoader.loadAsync(`${TEXTURE_BASE}viaduct_stone_albedo.jpg`).catch(() => null),
+      textureLoader.loadAsync(`${TEXTURE_BASE}viaduct_stone_normal.jpg`).catch(() => null),
+      textureLoader.loadAsync(`${TEXTURE_BASE}viaduct_stone_rough.jpg`).catch(() => null),
     ]);
     albedo.flipY = false;
     albedo.colorSpace = SRGBColorSpace;
@@ -601,7 +674,23 @@ export class BlenderIslandScene extends Group {
     roughness.wrapS = ClampToEdgeWrapping;
     roughness.wrapT = ClampToEdgeWrapping;
     roughness.anisotropy = 4;
-    this.terrainTextures = [albedo, normal, roughness];
+    const extraTex: Texture[] = [];
+    for (const [tex, isSrgb] of [
+      [cliffRockTex, true],
+      [cliffRockNormal, false],
+      [viaductStoneAlbedo, true],
+      [viaductStoneNormal, false],
+      [viaductStoneRough, false],
+    ] as const) {
+      if (tex) {
+        if (isSrgb) tex.colorSpace = SRGBColorSpace;
+        tex.wrapS = RepeatWrapping;
+        tex.wrapT = RepeatWrapping;
+        tex.anisotropy = 4;
+        extraTex.push(tex);
+      }
+    }
+    this.terrainTextures = [albedo, normal, roughness, ...extraTex];
     shoreTexture.wrapS = ClampToEdgeWrapping;
     shoreTexture.wrapT = ClampToEdgeWrapping;
     shoreTexture.minFilter = LinearFilter;
@@ -610,9 +699,14 @@ export class BlenderIslandScene extends Group {
     onProgress?.(0.82);
 
     this.createBucketMaterials();
-    this.buildTerrain(gltfs.coastal_island, albedo, normal, roughness);
+    this.buildTerrain(gltfs.coastal_island, albedo, normal, roughness, cliffRockTex);
     this.buildWater(shoreTexture);
-    this.buildStaticWorld(gltfs);
+    this.buildStaticWorld(gltfs, {
+      albedo: viaductStoneAlbedo,
+      normal: viaductStoneNormal,
+      rough: viaductStoneRough,
+    });
+    this.buildCoastalRocks(cliffRockTex, cliffRockNormal);
     this.buildTrees(gltfs.SM_CoastalTree);
     this.buildGrass(gltfs.SM_GrassClump);
     this.buildHeroes(gltfs);
@@ -787,7 +881,13 @@ export class BlenderIslandScene extends Group {
   }
 
   // ---------------------------------------------------------------- 地形/水/草
-  private buildTerrain(gltf: GLTF, albedo: Texture, normal: Texture, roughness: Texture): void {
+  private buildTerrain(
+    gltf: GLTF,
+    albedo: Texture,
+    normal: Texture,
+    roughness: Texture,
+    cliffRockTex: Texture | null = null,
+  ): void {
     gltf.scene.updateMatrixWorld(true);
     let terrainMesh: Mesh | null = null;
     let colliderMesh: Mesh | null = null;
@@ -819,14 +919,40 @@ export class BlenderIslandScene extends Group {
         map: albedo,
         normalMap: normal,
         roughnessMap: roughness,
-        roughness: 0.94,
+        roughness: 0.92,
         metalness: 0.0,
-        envMapIntensity: 0.78,
+        envMapIntensity: 0.85,
         dithering: true,
       });
-      material.normalScale.set(1.35, 1.35);
-      // 保留升级后的自然本色与层次，同时略收红/蓝还原概念图的鲜活翠绿草甸。
-      material.color.setRGB(0.82, 0.94, 0.76);
+      material.normalScale.set(1.45, 1.45);
+      // P0：取消整岛偏绿染色，还原真实土路、沙滩与岩石本色
+      material.color.setRGB(1.0, 1.0, 1.0);
+      if (cliffRockTex) {
+        material.onBeforeCompile = (shader) => {
+          shader.uniforms.uCliffRockMap = { value: cliffRockTex };
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', `#include <common>\nvarying vec3 vWorldPosCliff;\nvarying vec3 vWorldNormCliff;`)
+            .replace(
+              '#include <worldpos_vertex>',
+              `#include <worldpos_vertex>
+               vWorldPosCliff = (modelMatrix * vec4(transformed, 1.0)).xyz;
+               vWorldNormCliff = normalize(mat3(modelMatrix) * objectNormal);`,
+            );
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', `#include <common>\nuniform sampler2D uCliffRockMap;\nvarying vec3 vWorldPosCliff;\nvarying vec3 vWorldNormCliff;`)
+            .replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+               vec3 blendW = pow(abs(vWorldNormCliff), vec3(4.0));
+               blendW /= max(blendW.x + blendW.y + blendW.z, 0.0001);
+               vec3 triRock = texture2D(uCliffRockMap, vWorldPosCliff.zy * 0.14).rgb * blendW.x
+                            + texture2D(uCliffRockMap, vWorldPosCliff.xz * 0.14).rgb * blendW.y
+                            + texture2D(uCliffRockMap, vWorldPosCliff.xy * 0.14).rgb * blendW.z;
+               float cliffMask = smoothstep(0.90, 0.62, vWorldNormCliff.y) * smoothstep(-0.5, 1.2, vWorldPosCliff.y);
+               diffuseColor.rgb = mix(diffuseColor.rgb, triRock * vec3(1.18, 1.15, 1.10) + vec3(0.04, 0.05, 0.06), cliffMask * 0.88);`,
+            );
+        };
+      }
       mesh.material = material;
       mesh.castShadow = false;
       mesh.receiveShadow = true;
@@ -901,17 +1027,42 @@ export class BlenderIslandScene extends Group {
       if (key === 'leaf') {
         const leafStd = clonedMaterial as MeshStandardMaterial;
         leafStd.side = DoubleSide;
-        leafStd.alphaTest = 0.4;
+        leafStd.alphaTest = 0.38;
         leafStd.transparent = false;
         leafStd.depthWrite = true;
-        leafStd.envMapIntensity = 0.95;
-        leafStd.emissive = new Color(0x183618);
-        leafStd.emissiveIntensity = 0.24;
+        leafStd.roughness = 0.78;
+        leafStd.envMapIntensity = 1.15;
+        leafStd.emissive = new Color(0x284d1e);
+        leafStd.emissiveIntensity = 0.16;
         if (leafStd.map) {
           const map = leafStd.map as Texture;
           map.colorSpace = SRGBColorSpace;
           map.needsUpdate = true;
         }
+        leafStd.onBeforeCompile = (shader) => {
+          shader.uniforms.uLeafSunDir = { value: SUN_DIRECTION };
+          shader.uniforms.uLeafSssColor = { value: new Color(0xc8df56) };
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', `#include <common>\nvarying vec3 vLeafWorldPos;`)
+            .replace(
+              '#include <worldpos_vertex>',
+              `#include <worldpos_vertex>
+               vLeafWorldPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`,
+            );
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              `#include <common>\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSssColor;\nvarying vec3 vLeafWorldPos;`,
+            )
+            .replace(
+              '#include <dithering_fragment>',
+              `vec3 lViewDir = normalize(cameraPosition - vLeafWorldPos);
+               float lBack = pow(max(dot(-lViewDir, normalize(uLeafSunDir)), 0.0), 2.5);
+               float lWrap = clamp(dot(normal, normalize(uLeafSunDir)) * 0.5 + 0.5, 0.0, 1.0);
+               gl_FragColor.rgb += uLeafSssColor * (lBack * 0.34 + lWrap * 0.09);
+               #include <dithering_fragment>`,
+            );
+        };
       }
       materials.set(key, { geometry, material: clonedMaterial });
     });
@@ -920,7 +1071,7 @@ export class BlenderIslandScene extends Group {
     // 本地预算适配：升级补丁的 28 棵树使 Tris 达 284k–290k（超 250k 红线），
     // 这里精选 10 个避开开屏视线走廊的锚点（右侧坡地/灯塔岬 9 + 左侧坡缘 1）+ 4 棵左侧/中景补树 = 14 棵，
     // 保留升级后的茂密林带观感，同时把整景 Tris 压回 250k 内。
-    const anchorSelection = [11, 12, 13, 14, 15, 16, 17, 18, 19, 22]
+    const anchorSelection = [11, 12, 13, 14, 15, 16, 17, 19]
       .map((index) => this.anchors.tree_scatter_points[index])
       .filter((point): point is BlenderIslandAnchors['tree_scatter_points'][number] => Boolean(point));
     const curated: BlenderIslandAnchors['tree_scatter_points'] = [];
@@ -1002,18 +1153,21 @@ export class BlenderIslandScene extends Group {
     }
     const blades = new GrassField({
       maxInstances: GRASS_BLADE_MAX,
-      densityScale: 0.7,
-      areaMinX: -64,
-      areaMaxX: -12,
-      areaMinZ: 4,
-      areaMaxZ: 46,
+      densityScale: 0.85,
+      areaMinX: -56,
+      areaMaxX: -20,
+      areaMinZ: 10,
+      areaMaxZ: 44,
       randomSeed: 20261224,
-      bladeWidth: 0.072,
-      bladeHeight: 0.34,
-      windStrength: 0.09,
-      windSpeed: 1.45,
-      baseColor: 0x458835,
-      tipColor: 0xa6dc5c,
+      bladeStyle: 'curvedTuft',
+      bladeWidth: 0.088,
+      bladeHeight: 0.30,
+      windStrength: 0.10,
+      windSpeed: 1.55,
+      baseColor: 0x4d7430,
+      tipColor: 0x9ab84c,
+      sunDirection: [SUN_DIRECTION.x, SUN_DIRECTION.y, SUN_DIRECTION.z],
+      sunColor: 0xffebd0,
       heightAt: (x, z) => this.heightAt(x, z),
       isAllowed: (x, z) => this.isGrassAllowed(x, z),
     });
@@ -1024,19 +1178,22 @@ export class BlenderIslandScene extends Group {
     // 滑草山坡草甸：覆盖滑道走廊（x -78..-32, z -25..15），
     // 抬头即见起伏草坡与车把前景，不让 FPV 画面只剩一张平面绿贴图。
     const slope = new GrassField({
-      maxInstances: 5000,
-      densityScale: 0.7,
-      areaMinX: -80,
-      areaMaxX: -38,
-      areaMinZ: -26,
-      areaMaxZ: 14,
+      maxInstances: 1450,
+      densityScale: 0.85,
+      areaMinX: -78,
+      areaMaxX: -40,
+      areaMinZ: -24,
+      areaMaxZ: 12,
       randomSeed: 20261226,
-      bladeWidth: 0.072,
-      bladeHeight: 0.34,
+      bladeStyle: 'curvedTuft',
+      bladeWidth: 0.092,
+      bladeHeight: 0.28,
       windStrength: 0.11,
-      windSpeed: 1.4,
-      baseColor: 0x458835,
-      tipColor: 0xa4da5a,
+      windSpeed: 1.5,
+      baseColor: 0x4d7430,
+      tipColor: 0x9ab84c,
+      sunDirection: [SUN_DIRECTION.x, SUN_DIRECTION.y, SUN_DIRECTION.z],
+      sunColor: 0xffebd0,
       heightAt: (x, z) => this.heightAt(x, z),
       isAllowed: (x, z) => this.isGrassAllowed(x, z),
       // 滑草起点位于滑道走廊边缘；关闭椭圆衰减，避免 FPV 近景草坡被过滤成光面。
@@ -1049,10 +1206,38 @@ export class BlenderIslandScene extends Group {
   }
 
   // ---------------------------------------------------------------- 静态世界 / 地标
-  private buildStaticWorld(gltfs: GltfSet): void {
+  private buildStaticWorld(
+    gltfs: GltfSet,
+    viaductStone?: { albedo: Texture | null; normal: Texture | null; rough: Texture | null },
+  ): void {
     const staticBuckets = emptyBuckets();
     const staticTextured: Mesh[] = [];
     const identity = new Matrix4();
+    // P1 精修：将 2K 石砖 Albedo/Normal/Roughness 注入石桥石材材质，自动走合并贴图桶（仅 +1 DC）
+    if (viaductStone && (viaductStone.albedo || viaductStone.normal || viaductStone.rough)) {
+      gltfs.SM_Viaduct.scene.traverse((obj) => {
+        const mesh = obj as Mesh;
+        if (mesh.isMesh !== true) return;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats) {
+          if (!m || !/M_Stone/i.test(m.name ?? '')) continue;
+          const std = m as MeshStandardMaterial;
+          if (viaductStone.albedo) {
+            std.map = viaductStone.albedo;
+            std.color.setHex(0xede6d8);
+          }
+          if (viaductStone.normal) {
+            std.normalMap = viaductStone.normal;
+            std.normalScale.set(1.35, 1.35);
+          }
+          if (viaductStone.rough) {
+            std.roughnessMap = viaductStone.rough;
+            std.roughness = 0.92;
+          }
+          std.needsUpdate = true;
+        }
+      });
+    }
     // 石桥（保留真实砖石 PBR 贴图，同时开启双面兜底防止旧 GLB 拱圈反面穿帮）
     addSubtreeToBuckets(
       gltfs.SM_Viaduct.scene,
@@ -1334,31 +1519,180 @@ export class BlenderIslandScene extends Group {
     this.add(root);
   }
 
+  // ---------------------------------------------------------------- P1 精修：3D 海崖岩石 / 礁石 / 路边碎石 InstancedMesh（+1 DC）
+  private buildCoastalRocks(rockAlbedo: Texture | null, rockNormal: Texture | null): void {
+    const base = new IcosahedronGeometry(1, 1);
+    const geo = base.index ? base.toNonIndexed() : base.clone();
+    base.dispose();
+    const pos = geo.getAttribute('position');
+    const uvs = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i += 1) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      // 确定性棱角岩石置换（自然裂面 + 略扁平底座）
+      const ridge =
+        1.0 +
+        0.22 * Math.sin(vx * 3.1 + vy * 2.4) +
+        0.16 * Math.cos(vz * 3.7 - vx * 2.1) +
+        0.11 * Math.sin(vy * 4.9 + vz * 2.9);
+      const rx = vx * ridge;
+      const ry = vy * ridge * (vy < 0 ? 0.65 : 0.88);
+      const rz = vz * ridge;
+      pos.setXYZ(i, rx, ry, rz);
+      uvs[i * 2] = (rx + rz) * 0.55 + 0.5;
+      uvs[i * 2 + 1] = ry * 0.65 + 0.5;
+    }
+    geo.setAttribute('uv', new BufferAttribute(uvs, 2));
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+
+    const mat = new MeshStandardMaterial({
+      name: 'M_CoastalRock_Instanced',
+      color: rockAlbedo ? 0xe4ddd2 : 0x8f8a82,
+      map: rockAlbedo ?? null,
+      normalMap: rockNormal ?? null,
+      roughness: 0.90,
+      metalness: 0.02,
+      envMapIntensity: 0.95,
+      dithering: true,
+    });
+    if (rockNormal) mat.normalScale.set(1.4, 1.4);
+
+    // 3 类布景：海崖巨岩（桥东西两端破平滑斜坡）+ 海湾礁石群 + 前景路肩碎石
+    const placements: Array<{ x: number; z: number; sx: number; sy: number; sz: number; yaw: number; yOff?: number }> = [
+      // 桥东灯塔下方海崖（彻底打破背光平滑黑斜坡）
+      { x: 46.5, z: -38.5, sx: 4.2, sy: 3.4, sz: 3.6, yaw: 0.4, yOff: -0.6 },
+      { x: 48.2, z: -44.0, sx: 4.8, sy: 4.0, sz: 4.0, yaw: 1.3, yOff: -0.8 },
+      { x: 45.8, z: -33.0, sx: 3.6, sy: 2.8, sz: 3.2, yaw: 2.1, yOff: -0.5 },
+      { x: 50.5, z: -49.5, sx: 4.4, sy: 3.5, sz: 3.8, yaw: 0.9, yOff: -0.6 },
+      { x: 53.0, z: -34.5, sx: 3.2, sy: 2.4, sz: 2.8, yaw: 1.7, yOff: -0.4 },
+      { x: 47.0, z: -29.5, sx: 2.8, sy: 2.0, sz: 2.5, yaw: 2.8, yOff: -0.4 },
+      // 桥西海崖与左侧山坡露岩
+      { x: -7.5, z: -38.0, sx: 4.4, sy: 3.6, sz: 3.8, yaw: 0.7, yOff: -0.7 },
+      { x: -9.0, z: -45.5, sx: 4.6, sy: 3.8, sz: 3.6, yaw: 2.2, yOff: -0.8 },
+      { x: -6.8, z: -32.0, sx: 3.4, sy: 2.6, sz: 3.0, yaw: 1.4, yOff: -0.5 },
+      { x: -12.5, z: -35.0, sx: 3.8, sy: 2.8, sz: 3.2, yaw: 0.2, yOff: -0.4 },
+      { x: -24.0, z: -28.0, sx: 3.5, sy: 2.2, sz: 2.9, yaw: 1.9, yOff: -0.4 },
+      { x: -38.0, z: -34.0, sx: 4.0, sy: 2.6, sz: 3.2, yaw: 2.6, yOff: -0.5 },
+      { x: -56.0, z: -18.0, sx: 3.6, sy: 2.3, sz: 3.0, yaw: 0.8, yOff: -0.4 },
+      { x: -64.0, z: -8.0, sx: 3.2, sy: 2.0, sz: 2.6, yaw: 1.5, yOff: -0.3 },
+      // 海湾浅滩礁石群（贴合水线 y≈0）
+      { x: 2.0, z: -28.5, sx: 2.4, sy: 1.4, sz: 2.0, yaw: 0.5, yOff: -0.2 },
+      { x: 6.5, z: -29.5, sx: 1.8, sy: 1.1, sz: 1.5, yaw: 1.8, yOff: -0.2 },
+      { x: 16.0, z: -28.2, sx: 2.2, sy: 1.2, sz: 1.8, yaw: 2.4, yOff: -0.2 },
+      { x: 28.5, z: -29.0, sx: 2.6, sy: 1.5, sz: 2.1, yaw: 0.9, yOff: -0.2 },
+      { x: 38.0, z: -29.2, sx: 2.1, sy: 1.3, sz: 1.9, yaw: 1.2, yOff: -0.2 },
+      { x: 43.0, z: -31.5, sx: 2.5, sy: 1.6, sz: 2.2, yaw: 2.9, yOff: -0.3 },
+      // 前景土路路肩与草坡碎石（还原文档图 1/2 路边散石）
+      { x: -46.2, z: 32.5, sx: 0.95, sy: 0.55, sz: 0.80, yaw: 0.3, yOff: -0.15 },
+      { x: -45.0, z: 26.2, sx: 0.72, sy: 0.42, sz: 0.65, yaw: 1.6, yOff: -0.12 },
+      { x: -40.5, z: 24.8, sx: 0.58, sy: 0.34, sz: 0.52, yaw: 2.4, yOff: -0.10 },
+      { x: -33.2, z: 31.4, sx: 0.85, sy: 0.48, sz: 0.72, yaw: 0.9, yOff: -0.14 },
+      { x: -31.8, z: 23.5, sx: 0.68, sy: 0.38, sz: 0.60, yaw: 2.1, yOff: -0.10 },
+      { x: -48.5, z: 18.0, sx: 1.25, sy: 0.72, sz: 1.05, yaw: 1.1, yOff: -0.20 },
+      { x: -53.0, z: 12.5, sx: 1.10, sy: 0.62, sz: 0.90, yaw: 2.7, yOff: -0.18 },
+      { x: -26.5, z: 16.0, sx: 1.05, sy: 0.58, sz: 0.88, yaw: 0.6, yOff: -0.16 },
+      { x: -18.0, z: 8.5, sx: 1.35, sy: 0.75, sz: 1.10, yaw: 1.9, yOff: -0.20 },
+      { x: -62.0, z: 2.0, sx: 1.45, sy: 0.85, sz: 1.20, yaw: 0.4, yOff: -0.22 },
+      { x: -54.5, z: -4.5, sx: 1.20, sy: 0.68, sz: 0.95, yaw: 2.3, yOff: -0.18 },
+      { x: -44.0, z: -12.0, sx: 1.30, sy: 0.74, sz: 1.05, yaw: 1.5, yOff: -0.20 },
+    ];
+
+    const instanced = new InstancedMesh(geo, mat, placements.length);
+    instanced.name = 'SM_CoastalRocks_Instanced';
+    instanced.castShadow = false;
+    instanced.receiveShadow = true;
+    instanced.frustumCulled = false;
+
+    const matrix = new Matrix4();
+    const posV = new Vector3();
+    const quat = new Quaternion();
+    const scaleV = new Vector3();
+    const up = new Vector3(0, 1, 0);
+
+    placements.forEach((p, idx) => {
+      const y = this.heightAt(p.x, p.z) + (p.yOff ?? 0);
+      posV.set(p.x, y, p.z);
+      quat.setFromAxisAngle(up, p.yaw);
+      scaleV.set(p.sx, p.sy, p.sz);
+      matrix.compose(posV, quat, scaleV);
+      instanced.setMatrixAt(idx, matrix);
+    });
+    instanced.instanceMatrix.needsUpdate = true;
+    instanced.computeBoundingSphere();
+    this.add(instanced);
+  }
+
   // ---------------------------------------------------------------- R07 FPV 前景挂件
   private buildFpvMounts(gltf: GLTF): void {
     gltf.scene.updateMatrixWorld(true);
+    const woodTex = createProceduralWoodTexture();
+    const metalRoughTex = createProceduralWornMetalTexture();
+    this.terrainTextures.push(woodTex, metalRoughTex);
+
     const bakeMount = (name: string): Group | null => {
       const source = gltf.scene.getObjectByName(name);
       if (!source) return null;
       const buckets = emptyBuckets();
+      const texturedParts: Mesh[] = [];
       // 保留根的 Blender→glTF Y-up 变换（不要用逆根矩阵抵消），得到的几何即为 Three 相机空间
-      // (X 右 / Y 上 / Z 朝相机)。FpvRig 挂点固定 (0,-0.4,-0.68)/scale 0.9，故整体上移并把前臂
-      // 沿 Z 压短，让车把/手套落在画面下三分之一而不遮住远景。
+      // (X 右 / Y 上 / Z 朝相机)。
       const adjust =
         name === 'SM_GrassSled_HandleBar'
-          ? new Matrix4().makeTranslation(0, 0.14, 0).multiply(new Matrix4().makeScale(0.84, 0.92, 0.52))
+          ? new Matrix4().makeTranslation(0, 0.08, -0.06).multiply(new Matrix4().makeScale(0.92, 0.92, 0.92))
           : null;
       source.traverse((object) => {
         const mesh = object as Mesh;
         if (mesh.isMesh !== true) return;
         const local = mesh.matrixWorld.clone();
         if (adjust) local.premultiply(adjust);
+        const srcMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+        const matName = srcMat?.name ?? '';
+        // P1 精修：木板甲板与做旧金属弯把保留程序化木纹/拉丝金属 PBR 质感
+        if (name === 'SM_GrassSled_HandleBar' && /M_SledWood|M_SledIron/i.test(matName)) {
+          const isWood = /M_SledWood/i.test(matName);
+          const cloned = cloneTexturedMesh(mesh, local, { castShadow: false, receiveShadow: false });
+          const std = cloned.material as MeshStandardMaterial;
+          if (isWood) {
+            std.map = woodTex;
+            std.bumpMap = woodTex;
+            std.bumpScale = 0.014;
+            std.roughness = 0.88;
+            std.metalness = 0.0;
+            std.color.setHex(/Dark/i.test(matName) ? 0xc8aa8c : 0xebdcc8);
+          } else {
+            std.roughnessMap = metalRoughTex;
+            std.bumpMap = metalRoughTex;
+            std.bumpScale = 0.008;
+            std.roughness = 0.56;
+            std.metalness = 0.78;
+            std.color.setHex(0x88929b);
+          }
+          std.needsUpdate = true;
+          texturedParts.push(cloned);
+          return;
+        }
         addMeshToBuckets(buckets, mesh, local);
       });
-      return this.bucketsToGroup(name, buckets, { castShadow: false, receiveShadow: false });
+      const group = this.bucketsToGroup(name, buckets, { castShadow: false, receiveShadow: false });
+      for (const part of mergeTexturedMeshes(texturedParts, { castShadow: false, receiveShadow: false })) {
+        group.add(part);
+      }
+      return group;
     };
     const handlebar = bakeMount('SM_GrassSled_HandleBar');
     if (handlebar) {
+      // P1 精修：小金毛贴紧木板甲板、侧身微向右前方露出红领巾与侧脸（不再背对镜头）
+      const puppyHero = this.getObjectByName('SK_GoldenPuppy');
+      if (puppyHero) {
+        const sledPuppy = puppyHero.clone(true);
+        sledPuppy.name = 'SM_Sled_PuppyPassenger';
+        sledPuppy.position.set(0.04, -0.105, -0.40);
+        sledPuppy.rotation.set(0, Math.PI * 0.36, 0);
+        sledPuppy.scale.setScalar(0.54);
+        handlebar.add(sledPuppy);
+      }
       // 平时藏在海底以防世界可见；滑草时 FpvRig 将其挂到相机前景。
       handlebar.position.set(this.anchors.slide_start[0], -60, this.anchors.slide_start[2]);
       this.add(handlebar);
@@ -1434,7 +1768,7 @@ export class BlenderIslandScene extends Group {
   private buildLights(): void {
     const sun = this.sunLight;
     sun.name = 'SM_Light_Sun';
-    sun.color.setHex(0xfff0d4);
+    sun.color.setHex(0xffebd0);
     sun.intensity = 3.0;
     sun.position.copy(SUN_TARGET).addScaledVector(SUN_DIRECTION, SUN_DISTANCE);
     sun.target.position.copy(SUN_TARGET);

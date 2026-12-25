@@ -31,6 +31,8 @@ export interface GrassFieldOptions {
   areaMaxZ?: number;
   bladeWidth?: number;
   bladeHeight?: number;
+  /** 草叶几何模式：'flat' 为 2 三角形轻量单片（兼容旧 42k 白盒），'curvedTuft' 为 3 段弯曲双叶微草簇（10 三角形）。 */
+  bladeStyle?: 'flat' | 'curvedTuft';
   windSpeed?: number;
   windStrength?: number;
   windDirection?: [number, number];
@@ -97,20 +99,24 @@ varying float vHeight;
 varying float vSway;
 varying float vGrassViewDepth;
 varying vec2 vGrassWorldXZ;
+varying vec3 vGrassWorldPos;
 
 void main() {
   vec3 transformed = position;
   float heightFactor = clamp( uv.y, 0.0, 1.0 );
   vHeight = heightFactor;
-  float phase = instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.27;
-  // 自然微弧度弯曲，告别直挺挺塑料片感。
-  float curveBend = heightFactor * heightFactor * 0.085;
-  float sway = sin( uTime * uWindSpeed + phase ) * uWindStrength * heightFactor * heightFactor;
+  // 行波风场（整片山坡像海浪一样推进）
+  vec2 instPos = vec2( instanceMatrix[3].x, instanceMatrix[3].z );
+  float wavePhase = dot( instPos, uWindDir ) * 0.24 - uTime * uWindSpeed;
+  float gust = sin( wavePhase ) * 0.65 + sin( wavePhase * 2.1 + instPos.x * 0.17 ) * 0.35;
+  float sway = ( gust * 0.55 + 0.35 ) * uWindStrength * heightFactor * heightFactor;
   transformed.x += uWindDir.x * sway;
-  transformed.z += uWindDir.y * sway + curveBend;
-  vSway = sway;
+  transformed.z += uWindDir.y * sway;
+  transformed.y -= abs( sway ) * 0.22 * heightFactor;
+  vSway = gust * heightFactor;
   vec4 worldPosition = modelMatrix * instanceMatrix * vec4( transformed, 1.0 );
   vGrassWorldXZ = worldPosition.xz;
+  vGrassWorldPos = worldPosition.xyz;
   vec3 transformedNormal = normalize(
     ( modelViewMatrix * instanceMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz
   );
@@ -127,25 +133,34 @@ const GRASS_FRAGMENT_SHADER = /* glsl */ `
 #include <shadowmap_pars_fragment>
 uniform vec3 uBaseColor;
 uniform vec3 uTipColor;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
 
 varying float vHeight;
 varying float vSway;
 varying float vGrassViewDepth;
 varying vec2 vGrassWorldXZ;
+varying vec3 vGrassWorldPos;
 
 void main() {
-  // 低频草浪色斑变化（暖黄绿 ↔ 浓郁翠绿），避免大面积单调塑料绿。
-  float patchWave = sin( vGrassWorldXZ.x * 0.11 + vGrassWorldXZ.y * 0.08 ) * 0.5 + 0.5;
-  float fineWave = sin( vGrassWorldXZ.x * 0.31 - vGrassWorldXZ.y * 0.24 ) * 0.5 + 0.5;
-  vec3 baseCol = uBaseColor * mix( 0.72, 1.05, patchWave * 0.65 + fineWave * 0.35 );
-  vec3 tipCol = mix( uTipColor, vec3( 0.74, 0.90, 0.34 ), patchWave * 0.32 );
-  // 根部柔和过渡（与地表草坡融为一体，不再呈现黑刺插秧感），叶尖带暖阳透光。
-  float rootAo = smoothstep( 0.0, 0.38, vHeight ) * 0.24 + 0.76;
-  vec3 color = mix( baseCol, tipCol, smoothstep( 0.08, 0.96, vHeight ) ) * rootAo;
-  color += vec3( 0.04, 0.06, 0.02 ) * vSway;
+  // 大中小三频草坡色斑（暖橄榄黄 ↔ 鲜活草绿），贴合文档自然野草质感
+  float patchA = sin( vGrassWorldXZ.x * 0.09 + vGrassWorldXZ.y * 0.07 ) * 0.5 + 0.5;
+  float patchB = sin( vGrassWorldXZ.x * 0.27 - vGrassWorldXZ.y * 0.21 ) * 0.5 + 0.5;
+  vec3 warmDry = vec3( 0.66, 0.72, 0.28 );
+  vec3 baseCol = mix( uBaseColor * 0.88, uBaseColor * 1.12, patchA );
+  vec3 tipCol = mix( uTipColor, warmDry, patchA * 0.42 + patchB * 0.18 );
+  // 根部柔和融地，不再呈现黑刺插秧感
+  float rootAo = smoothstep( 0.0, 0.35, vHeight ) * 0.18 + 0.82;
+  vec3 color = mix( baseCol, tipCol, smoothstep( 0.06, 0.92, vHeight ) ) * rootAo;
+  // 逆光暖金次表面透光（SSS）
+  vec3 viewDir = normalize( cameraPosition - vGrassWorldPos );
+  vec3 sunDir = normalize( uSunDir );
+  float backlit = pow( max( dot( -viewDir, sunDir ), 0.0 ), 3.0 );
+  float sss = ( 0.22 + 0.78 * backlit ) * smoothstep( 0.25, 1.0, vHeight );
+  color += uSunColor * vec3( 0.38, 0.44, 0.14 ) * sss * 0.42;
+  color += vec3( 0.05, 0.06, 0.02 ) * max( vSway, 0.0 );
   #if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 0 )
-    // 近景草浪接收太阳阴影（远距离跳过采样，控制逐像素开销）：阴影里转冷青蓝并压暗。
-    if ( vGrassViewDepth < 36.0 ) {
+    if ( vGrassViewDepth < 42.0 ) {
       DirectionalLightShadow grassShadow = directionalLightShadows[ 0 ];
       float lit = getShadow(
         directionalShadowMap[ 0 ],
@@ -155,7 +170,7 @@ void main() {
         grassShadow.shadowRadius,
         vDirectionalShadowCoord[ 0 ]
       );
-      color *= mix( vec3( 0.5, 0.64, 0.86 ), vec3( 1.0 ), lit );
+      color *= mix( vec3( 0.62, 0.72, 0.86 ), vec3( 1.0 ), lit );
     }
   #endif
   gl_FragColor = vec4( color, 1.0 );
@@ -225,11 +240,11 @@ void main() {
   vec3 sunDirection = normalize( uSunDir );
   float halfLambert = dot( normal, sunDirection ) * 0.5 + 0.5;
   float upFactor = normal.y * 0.5 + 0.5;
-  vec3 ambient = mix( uGroundColor, uSkyColor, upFactor ) * 0.62;
-  vec3 light = ambient + uSunColor * uSunIntensity * ( 0.18 + 0.72 * halfLambert );
-  // 根部柔和融合，叶尖增加暖阳次表面透光感。
-  float rootAo = smoothstep( 0.0, 0.38, vHeight ) * 0.26 + 0.74;
-  vec3 aoTint = mix( vec3( 0.84, 0.92, 0.88 ), vec3( 1.04, 1.03, 0.96 ), smoothstep( 0.15, 0.85, vHeight ) );
+  vec3 ambient = mix( uGroundColor, uSkyColor, upFactor ) * 0.78;
+  vec3 light = ambient + uSunColor * uSunIntensity * ( 0.28 + 0.72 * halfLambert );
+  // 根部柔和融地，叶尖增加暖阳次表面透光感。
+  float rootAo = smoothstep( 0.0, 0.32, vHeight ) * 0.18 + 0.82;
+  vec3 aoTint = mix( vec3( 0.90, 0.95, 0.86 ), vec3( 1.08, 1.05, 0.92 ), smoothstep( 0.18, 0.88, vHeight ) );
   color = color * light * rootAo * aoTint;
   color += vec3( 0.035, 0.055, 0.02 ) * vSway;
   gl_FragColor = vec4( color, 1.0 );
@@ -255,7 +270,7 @@ function clamp01(value: number): number {
   return value;
 }
 
-function createBladeGeometry(width: number, height: number): BufferGeometry {
+function createFlatBladeGeometry(width: number, height: number): BufferGeometry {
   const half = width / 2;
   const tipHalf = half * 0.08;
   const geometry = new BufferGeometry();
@@ -269,6 +284,58 @@ function createBladeGeometry(width: number, height: number): BufferGeometry {
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+function createCurvedTuftGeometry(width: number, height: number): BufferGeometry {
+  const segs = 3;
+  const blades = [
+    { angle: 0, hScale: 1.0, wScale: 1.05, lean: 0.28, offsetX: -width * 0.18, offsetZ: 0 },
+    { angle: 1.18, hScale: 0.78, wScale: 0.92, lean: 0.36, offsetX: width * 0.22, offsetZ: width * 0.14 },
+  ];
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  let vOffset = 0;
+
+  for (const b of blades) {
+    const cosA = Math.cos(b.angle);
+    const sinA = Math.sin(b.angle);
+    const bH = height * b.hScale;
+    const bW = width * b.wScale;
+    for (let s = 0; s < segs; s += 1) {
+      const t = s / segs;
+      const halfW = bW * 0.5 * Math.pow(1 - t, 0.55);
+      const y = bH * (t - 0.14 * b.lean * t * t);
+      const fwd = bH * b.lean * t * t;
+      for (const side of [-1, 1]) {
+        const lx = side * halfW;
+        const lz = fwd;
+        positions.push(lx * cosA - lz * sinA + b.offsetX, y, lx * sinA + lz * cosA + b.offsetZ);
+        uvs.push(side < 0 ? 0 : 1, t);
+      }
+    }
+    const tipY = bH * (1 - 0.14 * b.lean);
+    const tipFwd = bH * b.lean;
+    positions.push(-tipFwd * sinA + b.offsetX, tipY, tipFwd * cosA + b.offsetZ);
+    uvs.push(0.5, 1.0);
+    for (let s = 0; s < segs - 1; s += 1) {
+      const r0 = vOffset + s * 2;
+      const r1 = vOffset + (s + 1) * 2;
+      indices.push(r0, r0 + 1, r1, r1, r0 + 1, r1 + 1);
+    }
+    const lastRow = vOffset + (segs - 1) * 2;
+    const tipIdx = vOffset + segs * 2;
+    indices.push(lastRow, lastRow + 1, tipIdx);
+    vOffset += segs * 2 + 1;
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
+  geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
@@ -289,12 +356,13 @@ export class GrassField extends InstancedMesh {
       Math.min(Math.floor(requested), budget.maxGrassInstances),
     );
     const clump = options.clumpGeometry ?? null;
+    const bladeW = options.bladeWidth ?? DEFAULT_BLADE_WIDTH;
+    const bladeH = options.bladeHeight ?? DEFAULT_BLADE_HEIGHT;
     const geometry = clump
       ? clump
-      : createBladeGeometry(
-          options.bladeWidth ?? DEFAULT_BLADE_WIDTH,
-          options.bladeHeight ?? DEFAULT_BLADE_HEIGHT,
-        );
+      : options.bladeStyle === 'curvedTuft'
+        ? createCurvedTuftGeometry(bladeW, bladeH)
+        : createFlatBladeGeometry(bladeW, bladeH);
     let clumpMaxHeight = options.clumpMaxHeightM;
     if (clump && clumpMaxHeight === undefined) {
       clump.computeBoundingBox();
