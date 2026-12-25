@@ -41,6 +41,8 @@ export interface GrassFieldOptions {
   heightAt?: (x: number, z: number) => number;
   /** 可选：可生长区域判定（排除道路、步道、小屋、站台、滑草道与交互物）。 */
   isAllowed?: (x: number, z: number) => boolean;
+  /** 可选：有机椭圆衰减边界（默认 true，消除俯瞰矩形草地边界；滑草走廊可设 false 保持近景密度）。 */
+  organicEdge?: boolean;
   /**
    * R05：外部草丛簇几何（R03 `SM_GrassClump.glb` 合并后的 BufferGeometry，含 position/normal/color）。
    * 传入后以真实多叶片簇做 InstancedMesh 批量铺展（仍遵守 60k 上限与密度档位）。
@@ -137,9 +139,9 @@ void main() {
   float fineWave = sin( vGrassWorldXZ.x * 0.31 - vGrassWorldXZ.y * 0.24 ) * 0.5 + 0.5;
   vec3 baseCol = uBaseColor * mix( 0.72, 1.05, patchWave * 0.65 + fineWave * 0.35 );
   vec3 tipCol = mix( uTipColor, vec3( 0.74, 0.90, 0.34 ), patchWave * 0.32 );
-  // 根部 AO 压暗，让草丛牢牢“长”进地表里。
-  float rootAo = smoothstep( 0.0, 0.42, vHeight ) * 0.38 + 0.62;
-  vec3 color = mix( baseCol, tipCol, smoothstep( 0.04, 1.0, vHeight ) ) * rootAo;
+  // 根部柔和过渡（与地表草坡融为一体，不再呈现黑刺插秧感），叶尖带暖阳透光。
+  float rootAo = smoothstep( 0.0, 0.38, vHeight ) * 0.24 + 0.76;
+  vec3 color = mix( baseCol, tipCol, smoothstep( 0.08, 0.96, vHeight ) ) * rootAo;
   color += vec3( 0.04, 0.06, 0.02 ) * vSway;
   #if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 0 )
     // 近景草浪接收太阳阴影（远距离跳过采样，控制逐像素开销）：阴影里转冷青蓝并压暗。
@@ -225,9 +227,9 @@ void main() {
   float upFactor = normal.y * 0.5 + 0.5;
   vec3 ambient = mix( uGroundColor, uSkyColor, upFactor ) * 0.62;
   vec3 light = ambient + uSunColor * uSunIntensity * ( 0.18 + 0.72 * halfLambert );
-  // 根部 AO 压暗并带一点冷青，让草丛牢牢长进地表；叶尖透光提亮。
-  float rootAo = smoothstep( 0.0, 0.42, vHeight ) * 0.42 + 0.58;
-  vec3 aoTint = mix( vec3( 0.72, 0.84, 0.95 ), vec3( 1.0 ), smoothstep( 0.0, 0.55, vHeight ) );
+  // 根部柔和融合，叶尖增加暖阳次表面透光感。
+  float rootAo = smoothstep( 0.0, 0.38, vHeight ) * 0.26 + 0.74;
+  vec3 aoTint = mix( vec3( 0.84, 0.92, 0.88 ), vec3( 1.04, 1.03, 0.96 ), smoothstep( 0.15, 0.85, vHeight ) );
   color = color * light * rootAo * aoTint;
   color += vec3( 0.035, 0.055, 0.02 ) * vSway;
   gl_FragColor = vec4( color, 1.0 );
@@ -391,20 +393,41 @@ export class GrassField extends InstancedMesh {
     const maxX = options.areaMaxX ?? DEFAULT_AREA.maxX;
     const minZ = options.areaMinZ ?? DEFAULT_AREA.minZ;
     const maxZ = options.areaMaxZ ?? DEFAULT_AREA.maxZ;
+    const centerX = (minX + maxX) * 0.5;
+    const centerZ = (minZ + maxZ) * 0.5;
+    const halfX = Math.max(0.001, (maxX - minX) * 0.5);
+    const halfZ = Math.max(0.001, (maxZ - minZ) * 0.5);
     const matrix = new Matrix4();
     const position = new Vector3();
     const quaternion = new Quaternion();
     const scale = new Vector3();
     const upAxis = new Vector3(0, 1, 0);
 
+    const sampleOrganic = (): [number, number] => {
+      // 有机椭圆 + 低频扰动分布，彻底消除高空俯瞰时的“正方形草地硬边界”
+      const sx = minX + random() * (maxX - minX);
+      const sz = minZ + random() * (maxZ - minZ);
+      return [sx, sz];
+    };
+    const useOrganicEdge = options.organicEdge !== false;
+    const passOrganicEdge = (x: number, z: number): boolean => {
+      if (!useOrganicEdge || !options.isAllowed) return true;
+      const nx = (x - centerX) / halfX;
+      const nz = (z - centerZ) / halfZ;
+      const r = Math.hypot(nx, nz);
+      const wobble = 0.14 * Math.sin(x * 0.13 + z * 0.09) + 0.08 * Math.cos(x * 0.21 - z * 0.17);
+      const threshold = 0.72 + wobble;
+      if (r <= threshold) return true;
+      const fade = Math.max(0, 1 - (r - threshold) / 0.36);
+      return random() < fade * fade;
+    };
+
     for (let index = 0; index < this.maxInstanceCount; index += 1) {
-      let x = minX + random() * (maxX - minX);
-      let z = minZ + random() * (maxZ - minZ);
+      let [x, z] = sampleOrganic();
       if (options.isAllowed) {
         let attempts = 0;
-        while (!options.isAllowed(x, z) && attempts < 240) {
-          x = minX + random() * (maxX - minX);
-          z = minZ + random() * (maxZ - minZ);
+        while ((!options.isAllowed(x, z) || !passOrganicEdge(x, z)) && attempts < 240) {
+          [x, z] = sampleOrganic();
           attempts += 1;
         }
       }

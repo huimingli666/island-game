@@ -36,6 +36,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { PhysicsWorld } from '../physics/PhysicsWorld';
 import { createSkyEnvironment, type SkyEnvironment } from '../render/environment/EnvironmentMap';
@@ -156,8 +157,8 @@ const SHADOW_EXTENT = 54;
 const SUN_DIRECTION = new Vector3(0.55, 0.72, 0.42).normalize();
 const SUN_TARGET = new Vector3(-10, 8, 18);
 const SUN_DISTANCE = 82;
-const MAX_TREES = 12;
-const GRASS_CLUMP_MAX = 240;
+const MAX_TREES = 14;
+const GRASS_CLUMP_MAX = 220;
 const GRASS_BLADE_MAX = 7500;
 
 function emptyBuckets(): Buckets {
@@ -297,12 +298,118 @@ function addMeshToBuckets(
   if (result) buckets[result.bucket].push(result.piece);
 }
 
+function hasPbrTexture(material: Material): boolean {
+  const std = material as MeshStandardMaterial;
+  return Boolean(std.map || std.normalMap || std.roughnessMap);
+}
+
+function cloneTexturedMesh(
+  mesh: Mesh,
+  matrix: Matrix4,
+  options: { castShadow?: boolean; receiveShadow?: boolean; doubleSide?: boolean } = {},
+): Mesh {
+  const geo = mesh.geometry.clone();
+  geo.applyMatrix4(matrix);
+  const srcMat = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
+  const mat = srcMat.clone() as MeshStandardMaterial;
+  if (mat.map) {
+    mat.map.colorSpace = SRGBColorSpace;
+    mat.map.anisotropy = 4;
+    mat.map.needsUpdate = true;
+  }
+  if (mat.normalMap) mat.normalMap.anisotropy = 4;
+  if (mat.roughnessMap) mat.roughnessMap.anisotropy = 4;
+  if (typeof mat.envMapIntensity === 'number') {
+    mat.envMapIntensity = Math.max(mat.envMapIntensity, 0.92);
+  }
+  mat.dithering = true;
+  if (options.doubleSide) mat.side = DoubleSide;
+  const cloned = new Mesh(geo, mat);
+  cloned.name = mesh.name || 'SM_TexturedPart';
+  cloned.castShadow = options.castShadow ?? false;
+  cloned.receiveShadow = options.receiveShadow ?? true;
+  cloned.frustumCulled = true;
+  return cloned;
+}
+
+/**
+ * 按材质合并带真实贴图（map/normalMap/roughnessMap）的克隆网格。
+ * 外部补丁最初逐节点保留贴图（Poppy/Buggy 178/214 个部件中几十个带磨损贴图），
+ * 会把 DC 从 ~50 拉到 132–244，超出 120 红线；这里按材质名分组后用 BufferGeometryUtils
+ * 合并成每材质 1 个 Mesh（保留 UV 与贴图），既保留烤漆磨损细节又压回预算。
+ */
+function mergeTexturedMeshes(
+  meshes: Mesh[],
+  options: { castShadow?: boolean; receiveShadow?: boolean } = {},
+): Mesh[] {
+  if (meshes.length === 0) return [];
+  const groups = new Map<string, Mesh[]>();
+  for (const mesh of meshes) {
+    const material = mesh.material as MeshStandardMaterial;
+    const key = `${material.name || 'M_Tex'}::${material.map?.uuid ?? ''}::${material.normalMap?.uuid ?? ''}::${material.roughnessMap?.uuid ?? ''}`;
+    const list = groups.get(key);
+    if (list) list.push(mesh);
+    else groups.set(key, [mesh]);
+  }
+  const output: Mesh[] = [];
+  for (const group of groups.values()) {
+    if (group.length === 1) {
+      const single = group[0]!;
+      single.castShadow = options.castShadow ?? single.castShadow;
+      single.receiveShadow = options.receiveShadow ?? single.receiveShadow;
+      output.push(single);
+      continue;
+    }
+    const geometries: BufferGeometry[] = [];
+    for (const mesh of group) {
+      const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      geometry.morphAttributes = {};
+      geometry.clearGroups();
+      geometries.push(geometry);
+    }
+    // 只保留所有部件共有的属性（position/normal/uv/color），避免 mergeGeometries 因属性不一致失败。
+    const candidateAttributes = ['position', 'normal', 'uv', 'color'];
+    const common = candidateAttributes.filter((name) =>
+      geometries.every((geometry) => Boolean(geometry.getAttribute(name))),
+    );
+    for (const geometry of geometries) {
+      for (const name of Object.keys(geometry.attributes)) {
+        if (!common.includes(name)) geometry.deleteAttribute(name);
+      }
+    }
+    const mergedGeometry = common.includes('position') ? mergeGeometries(geometries, false) : null;
+    const first = group[0]!;
+    const material = first.material as MeshStandardMaterial;
+    if (!mergedGeometry) {
+      for (const geometry of geometries) geometry.dispose();
+      for (const mesh of group) output.push(mesh);
+      continue;
+    }
+    for (const mesh of group) {
+      mesh.geometry.dispose();
+      if (mesh !== first) (mesh.material as MeshStandardMaterial).dispose();
+    }
+    for (const geometry of geometries) {
+      if (geometry !== mergedGeometry) geometry.dispose();
+    }
+    const merged = new Mesh(mergedGeometry, material);
+    merged.name = `${material.name || 'M_Tex'}_Merged`;
+    merged.castShadow = options.castShadow ?? first.castShadow;
+    merged.receiveShadow = options.receiveShadow ?? first.receiveShadow;
+    merged.frustumCulled = true;
+    output.push(merged);
+  }
+  return output;
+}
+
 function addSubtreeToBuckets(
   root: Object3D,
   anchorMatrix: Matrix4 | null,
   buckets: Buckets,
   filter?: (mesh: Mesh) => boolean,
   tint?: [number, number, number],
+  texturedOut?: Mesh[],
+  texturedOptions?: { castShadow?: boolean; receiveShadow?: boolean; doubleSide?: boolean },
 ): void {
   root.updateMatrixWorld(true);
   root.traverse((object) => {
@@ -312,6 +419,11 @@ function addSubtreeToBuckets(
     const matrix = anchorMatrix
       ? anchorMatrix.clone().multiply(mesh.matrixWorld)
       : mesh.matrixWorld.clone();
+    const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    if (texturedOut && mat && hasPbrTexture(mat)) {
+      texturedOut.push(cloneTexturedMesh(mesh, matrix, texturedOptions));
+      return;
+    }
     addMeshToBuckets(buckets, mesh, matrix, undefined, tint);
   });
 }
@@ -401,8 +513,8 @@ export class BlenderIslandScene extends Group {
     this.anchorsUrl = anchorsUrl;
     this.anchors = {} as BlenderIslandAnchors;
     // 先占位，load() 完成前不读取；App 在 await load 后才使用。
-    this.sunLight = new DirectionalLight(0xfff1d8, 3.2);
-    this.hemiLight = new HemisphereLight(0xcfe6ff, 0x5d7a4c, 0.12);
+    this.sunLight = new DirectionalLight(0xfff0d4, 3.0);
+    this.hemiLight = new HemisphereLight(0xbce3ff, 0x5e7d52, 0.1);
     this.water = new StylizedWater({
       width: 4600,
       depth: 4600,
@@ -622,9 +734,10 @@ export class BlenderIslandScene extends Group {
       matte: new MeshStandardMaterial({
         name: 'M_Runtime_Matte',
         vertexColors: true,
-        roughness: 0.82,
+        roughness: 0.78,
         metalness: 0.04,
-        envMapIntensity: 0.62,
+        envMapIntensity: 0.95,
+        side: DoubleSide,
         dithering: true,
       }),
       metal: new MeshStandardMaterial({
@@ -706,14 +819,14 @@ export class BlenderIslandScene extends Group {
         map: albedo,
         normalMap: normal,
         roughnessMap: roughness,
-        roughness: 1.0,
+        roughness: 0.94,
         metalness: 0.0,
-        envMapIntensity: 0.45,
+        envMapIntensity: 0.78,
         dithering: true,
       });
-      material.normalScale.set(0.85, 0.85);
-      // 烘焙 albedo 来自真实草地/泥土/岩石/沙；轻微翠绿染色让整岛更贴近新海诚概念图的鲜活草坡。
-      material.color.setRGB(0.62, 0.88, 0.48);
+      material.normalScale.set(1.35, 1.35);
+      // 保留升级后的自然本色与层次，同时略收红/蓝还原概念图的鲜活翠绿草甸。
+      material.color.setRGB(0.82, 0.94, 0.76);
       mesh.material = material;
       mesh.castShadow = false;
       mesh.receiveShadow = true;
@@ -786,12 +899,16 @@ export class BlenderIslandScene extends Group {
       geometry.applyMatrix4(mesh.matrixWorld);
       const clonedMaterial = material.clone();
       if (key === 'leaf') {
-        clonedMaterial.side = DoubleSide;
-        clonedMaterial.alphaTest = 0.4;
-        clonedMaterial.transparent = false;
-        clonedMaterial.depthWrite = true;
-        if ((clonedMaterial as MeshStandardMaterial).map) {
-          const map = (clonedMaterial as MeshStandardMaterial).map as Texture;
+        const leafStd = clonedMaterial as MeshStandardMaterial;
+        leafStd.side = DoubleSide;
+        leafStd.alphaTest = 0.4;
+        leafStd.transparent = false;
+        leafStd.depthWrite = true;
+        leafStd.envMapIntensity = 0.95;
+        leafStd.emissive = new Color(0x183618);
+        leafStd.emissiveIntensity = 0.24;
+        if (leafStd.map) {
+          const map = leafStd.map as Texture;
           map.colorSpace = SRGBColorSpace;
           map.needsUpdate = true;
         }
@@ -800,7 +917,10 @@ export class BlenderIslandScene extends Group {
     });
     // 锚点树中只保留开屏可见且不遮挡石桥/灯塔视线走廊的：右侧坡地 6 棵 + 远景灯塔侧 2 棵；
     // 再按 anchors 的地表高度在左侧草坡/中景补 4 棵同款 Blender 树，形成概念图的坡地林带。
-    const anchorSelection = [13, 14, 15, 16, 17, 19]
+    // 本地预算适配：升级补丁的 28 棵树使 Tris 达 284k–290k（超 250k 红线），
+    // 这里精选 10 个避开开屏视线走廊的锚点（右侧坡地/灯塔岬 9 + 左侧坡缘 1）+ 4 棵左侧/中景补树 = 14 棵，
+    // 保留升级后的茂密林带观感，同时把整景 Tris 压回 250k 内。
+    const anchorSelection = [11, 12, 13, 14, 15, 16, 17, 18, 19, 22]
       .map((index) => this.anchors.tree_scatter_points[index])
       .filter((point): point is BlenderIslandAnchors['tree_scatter_points'][number] => Boolean(point));
     const curated: BlenderIslandAnchors['tree_scatter_points'] = [];
@@ -860,18 +980,18 @@ export class BlenderIslandScene extends Group {
         clumpMaxHeightM: 0.85,
         maxInstances: GRASS_CLUMP_MAX,
         densityScale: 0.7,
-        areaMinX: -50,
-        areaMaxX: -26,
-        areaMinZ: 17,
+        areaMinX: -56,
+        areaMaxX: -22,
+        areaMinZ: 14,
         areaMaxZ: 40,
         randomSeed: 20261225,
         heightAt: (x, z) => this.heightAt(x, z),
         isAllowed: (x, z) => this.isGrassAllowed(x, z),
         sunDirection: [SUN_DIRECTION.x, SUN_DIRECTION.y, SUN_DIRECTION.z],
-        sunColor: 0xfff1d4,
-        sunIntensity: 0.95,
-        skyColor: 0xb4dcff,
-        groundColor: 0x3c6245,
+        sunColor: 0xfff2d6,
+        sunIntensity: 1.05,
+        skyColor: 0xc2e4ff,
+        groundColor: 0x527d46,
         windStrength: 0.18,
         windSpeed: 1.5,
       });
@@ -883,17 +1003,17 @@ export class BlenderIslandScene extends Group {
     const blades = new GrassField({
       maxInstances: GRASS_BLADE_MAX,
       densityScale: 0.7,
-      areaMinX: -56,
-      areaMaxX: -19,
-      areaMinZ: 8,
+      areaMinX: -64,
+      areaMaxX: -12,
+      areaMinZ: 4,
       areaMaxZ: 46,
       randomSeed: 20261224,
-      bladeWidth: 0.062,
-      bladeHeight: 0.42,
-      windStrength: 0.1,
-      windSpeed: 1.5,
-      baseColor: 0x2c7c3e,
-      tipColor: 0x92d36b,
+      bladeWidth: 0.072,
+      bladeHeight: 0.34,
+      windStrength: 0.09,
+      windSpeed: 1.45,
+      baseColor: 0x458835,
+      tipColor: 0xa6dc5c,
       heightAt: (x, z) => this.heightAt(x, z),
       isAllowed: (x, z) => this.isGrassAllowed(x, z),
     });
@@ -904,21 +1024,23 @@ export class BlenderIslandScene extends Group {
     // 滑草山坡草甸：覆盖滑道走廊（x -78..-32, z -25..15），
     // 抬头即见起伏草坡与车把前景，不让 FPV 画面只剩一张平面绿贴图。
     const slope = new GrassField({
-      maxInstances: 7000,
+      maxInstances: 5000,
       densityScale: 0.7,
-      areaMinX: -77,
-      areaMaxX: -36,
-      areaMinZ: -23,
-      areaMaxZ: 11,
+      areaMinX: -80,
+      areaMaxX: -38,
+      areaMinZ: -26,
+      areaMaxZ: 14,
       randomSeed: 20261226,
-      bladeWidth: 0.07,
-      bladeHeight: 0.46,
-      windStrength: 0.14,
+      bladeWidth: 0.072,
+      bladeHeight: 0.34,
+      windStrength: 0.11,
       windSpeed: 1.4,
-      baseColor: 0x2a7a3d,
-      tipColor: 0x8fd067,
+      baseColor: 0x458835,
+      tipColor: 0xa4da5a,
       heightAt: (x, z) => this.heightAt(x, z),
       isAllowed: (x, z) => this.isGrassAllowed(x, z),
+      // 滑草起点位于滑道走廊边缘；关闭椭圆衰减，避免 FPV 近景草坡被过滤成光面。
+      organicEdge: false,
     });
     slope.name = 'SM_GrassSlope';
     slope.position.set(0, 0.004, 0);
@@ -929,18 +1051,27 @@ export class BlenderIslandScene extends Group {
   // ---------------------------------------------------------------- 静态世界 / 地标
   private buildStaticWorld(gltfs: GltfSet): void {
     const staticBuckets = emptyBuckets();
+    const staticTextured: Mesh[] = [];
     const identity = new Matrix4();
-    // 石桥（原点 y=0 水面，桥面轨顶 y=12.42）
+    // 石桥（保留真实砖石 PBR 贴图，同时开启双面兜底防止旧 GLB 拱圈反面穿帮）
     addSubtreeToBuckets(
       gltfs.SM_Viaduct.scene,
       yawMatrix(this.anchors.viaduct_pos, 0),
       staticBuckets,
+      undefined,
+      undefined,
+      staticTextured,
+      { castShadow: false, receiveShadow: true, doubleSide: true },
     );
-    // 灯塔
+    // 灯塔（保留真实 PBR 贴图）
     addSubtreeToBuckets(
       gltfs.SM_Lighthouse.scene,
       yawMatrix(this.anchors.lighthouse_pos, this.anchors.lighthouse_yaw),
       staticBuckets,
+      undefined,
+      undefined,
+      staticTextured,
+      { castShadow: false, receiveShadow: true },
     );
     // 短街口（自然嵌进土路；不出现十字直路）
     const tc = this.anchors.traffic_crossing;
@@ -1023,15 +1154,30 @@ export class BlenderIslandScene extends Group {
       castShadow: false,
       receiveShadow: true,
     });
+    for (const texturedMesh of mergeTexturedMeshes(staticTextured, { castShadow: false, receiveShadow: true })) {
+      staticGroup.add(texturedMesh);
+    }
     this.add(staticGroup);
 
-    // 小屋：单独成组（真实太阳投影只渲染 8k tri 小屋，避免静态 70k 全进阴影 pass）
+    // 小屋：单独成组（保留真实屋瓦/木墙 PBR 贴图）
     const cottageBuckets = emptyBuckets();
-    addSubtreeToBuckets(gltfs.SM_Cottage.scene, null, cottageBuckets);
+    const cottageTextured: Mesh[] = [];
+    addSubtreeToBuckets(
+      gltfs.SM_Cottage.scene,
+      null,
+      cottageBuckets,
+      undefined,
+      undefined,
+      cottageTextured,
+      { castShadow: true, receiveShadow: true },
+    );
     const cottage = this.bucketsToGroup('SM_Cottage', cottageBuckets, {
       castShadow: true,
       receiveShadow: true,
     });
+    for (const texturedMesh of mergeTexturedMeshes(cottageTextured, { castShadow: true, receiveShadow: true })) {
+      cottage.add(texturedMesh);
+    }
     cottage.position.set(
       this.anchors.cottage_pos[0],
       this.anchors.cottage_pos[1],
@@ -1236,8 +1382,20 @@ export class BlenderIslandScene extends Group {
       castShadow: boolean,
     ): Group => {
       const buckets = emptyBuckets();
-      addSubtreeToBuckets(gltf.scene, null, buckets);
+      const heroTextured: Mesh[] = [];
+      addSubtreeToBuckets(
+        gltf.scene,
+        null,
+        buckets,
+        undefined,
+        undefined,
+        heroTextured,
+        { castShadow, receiveShadow: true },
+      );
       const group = this.bucketsToGroup(name, buckets, { castShadow, receiveShadow: true });
+      for (const texturedMesh of mergeTexturedMeshes(heroTextured, { castShadow, receiveShadow: true })) {
+        group.add(texturedMesh);
+      }
       group.position.set(position[0], position[1], position[2]);
       group.rotation.y = yaw;
       for (const mount of mounts) {
@@ -1276,8 +1434,8 @@ export class BlenderIslandScene extends Group {
   private buildLights(): void {
     const sun = this.sunLight;
     sun.name = 'SM_Light_Sun';
-    sun.color.setHex(0xfff1d8);
-    sun.intensity = 3.2;
+    sun.color.setHex(0xfff0d4);
+    sun.intensity = 3.0;
     sun.position.copy(SUN_TARGET).addScaledVector(SUN_DIRECTION, SUN_DISTANCE);
     sun.target.position.copy(SUN_TARGET);
     sun.castShadow = true;
@@ -1295,9 +1453,9 @@ export class BlenderIslandScene extends Group {
     this.add(sun.target);
     const hemi = this.hemiLight;
     hemi.name = 'SM_Light_Hemisphere';
-    hemi.color.setHex(0xcfe6ff);
-    hemi.groundColor.setHex(0x5d7a4c);
-    hemi.intensity = 0.12;
+    hemi.color.setHex(0xbce3ff);
+    hemi.groundColor.setHex(0x5e7d52);
+    hemi.intensity = 0.1;
     this.add(hemi);
   }
 

@@ -274,17 +274,32 @@ void main() {
   vec3 foamColor = vec3( 0.94, 0.99, 1.0 );
   baseColor = mix( baseColor, foamColor, foam * 0.72 );
 
-  vec3 viewDir = normalize( cameraPosition - vWorldPosition );
-  float fresnel = pow( 1.0 - clamp( viewDir.y, 0.0, 1.0 ), 3.8 );
-  vec3 skyReflection = mix( uHorizonColor, vec3( 0.62, 0.86, 1.0 ), 0.42 );
-  vec3 color = mix( baseColor, skyReflection, fresnel * 0.38 );
+  // 双频动态波纹法线（告别平坦塑料海面，驱动真实菲涅尔天光反射与新海诚碎光）。
+  // 远程衰减：俯瞰/远海减少高频波纹叠加，避免摩尔纹网格；近岸湾内保留完整碎光。
+  float waveFar = 1.0 - smoothstep( 35.0, 180.0, vViewDepth ) * 0.95;
+  float waveAmp = mix( 0.055, 0.10, smoothstep( 0.0, 0.5, depthMix ) ) * waveFar;
+  float nx = ( cos( p.x * 0.48 + uTime * 1.35 + p.y * 0.18 ) * 0.65
+             + sin( p.y * 0.85 - uTime * 1.15 - p.x * 0.32 ) * 0.45
+             + cos( p.x * 1.95 - uTime * 2.1 ) * 0.13 ) * waveAmp;
+  float nz = ( sin( p.y * 0.54 - uTime * 1.55 + p.x * 0.22 ) * 0.65
+             + cos( p.x * 0.78 + uTime * 1.25 + p.y * 0.28 ) * 0.45
+             + sin( p.y * 2.15 + uTime * 1.85 ) * 0.13 ) * waveAmp;
+  vec3 waveNormal = normalize( vec3( nx, 1.0, nz ) );
 
-  // 平静海面上的暖阳碎光（低频+细碎高光，不采样全分辨率反射）
+  vec3 viewDir = normalize( cameraPosition - vWorldPosition );
+  float ndotv = clamp( dot( waveNormal, viewDir ), 0.0, 1.0 );
+  float fresnel = pow( 1.0 - ndotv, 3.4 );
+  vec3 skyReflection = mix( uHorizonColor, vec3( 0.56, 0.84, 1.0 ), 0.48 );
+  vec3 color = mix( baseColor, skyReflection, fresnel * 0.52 );
+
+  // 真实波峰法线驱动的暖阳碎光（宽泛金光 + 锐利星芒高光）
   vec3 sunDir = normalize( uSunDirection );
   vec3 halfDir = normalize( sunDir + viewDir );
-  float glint = pow( max( halfDir.y, 0.0 ), 72.0 );
-  float sparkle = pow( max( 0.0, valueNoise( p * 1.35 + vec2( uTime * 0.32, -uTime * 0.21 ) ) ), 4.5 );
-  color += uSunColor * glint * ( 0.32 + sparkle * 1.0 ) * 0.48;
+  float ndoth = max( dot( waveNormal, halfDir ), 0.0 );
+  float broadGlint = pow( ndoth, 48.0 ) * 0.42;
+  float sharpGlint = pow( ndoth, 240.0 ) * 1.45;
+  float sparkle = pow( max( 0.0, valueNoise( p * 1.45 + vec2( uTime * 0.36, -uTime * 0.24 ) ) ), 3.6 );
+  color += uSunColor * ( broadGlint + sharpGlint * ( 0.45 + sparkle * 1.15 ) );
 
   // 远海强地平线雾化融合（420m–850m 彻底隐入天色，俯瞰也绝无直角海边）
   float horizonHaze = clamp( smoothstep( 120.0, 820.0, vViewDepth ) * 0.88 + ( 1.0 - exp( -vViewDepth * 0.0022 ) ) * 0.32, 0.0, 1.0 );

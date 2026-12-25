@@ -427,12 +427,12 @@ def add_arch_wedge(mb, cx, cy, r_in, r_out, a0, a1, z0, z1, mat, xf=None, clamp_
     verts = _xf([i0f, i1f, o0f, o1f, i0b, i1b, o0b, o1b], xf)
     # 0 i0f, 1 i1f, 2 o0f, 3 o1f, 4 i0b, 5 i1b, 6 o0b, 7 o1b
     faces = [
-        (0, 1, 3, 2),  # front (+Z)
-        (4, 6, 7, 5),  # back (-Z)
-        (0, 1, 5, 4),  # intrados (径向朝内)
-        (2, 6, 7, 3),  # extrados (径向朝外)
-        (0, 4, 6, 2),  # a0 端面
-        (1, 3, 7, 5),  # a1 端面
+        (0, 2, 3, 1),  # front (+Z, 外法线朝 +Z)
+        (4, 5, 7, 6),  # back (-Z, 外法线朝 -Z)
+        (0, 4, 5, 1),  # intrados (朝拱洞内侧)
+        (2, 3, 7, 6),  # extrados (朝拱背外侧)
+        (0, 2, 6, 4),  # a0 端面
+        (1, 5, 7, 3),  # a1 端面
     ]
     mb.add(verts, faces, mat, False)
 
@@ -670,7 +670,7 @@ def build_viaduct():
             a = ring(y0, hx0, hz0)
             b = ring(y1, hx1, hz1)
             verts = a + b
-            faces = [(0, 1, 2, 3)[::-1], (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+            faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
             mb.add(verts, faces, mat, False)
         loft(-2.55, 0.9, 1.09, 2.00, 0.99, 1.87, SM)
         loft(0.9, 6.9, 0.99, 1.87, 0.80, 1.80, S)
