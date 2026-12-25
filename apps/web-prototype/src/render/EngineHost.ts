@@ -259,6 +259,10 @@ export class EngineHost {
     if (this.scene && this.camera) {
       const quality = this.qualityManager.getState();
       this.photoMode?.setDofEnabled(quality.dofAllowed);
+      // R05：PostPipeline 多 pass 时 renderer.info 会在每次内部 render 自动重置；改为每帧手动 reset 并
+      // 累计整个帧（阴影 + 场景 + Bloom/Output/Grade passes），PerfHud 才是真实 DC/Tris（含后期开销）。
+      this.renderer.info.autoReset = false;
+      this.renderer.info.reset();
       const renderedByPhotoMode = this.photoMode?.render(this.scene, this.camera) ?? false;
       if (!renderedByPhotoMode && this.postPipeline && this.postPipeline.enabled) {
         this.postPipeline.render(deltaMs / 1000);

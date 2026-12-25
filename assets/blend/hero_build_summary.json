@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-25T11:44:57+0800",
+  "generator": "tools/blender/process_hero_models.py",
+  "blender": "4.5.3 LTS",
+  "models": [
+    {
+      "name": "SK_Poppy",
+      "source": "blender-standin(程序化精雕替身)",
+      "source_kind": "blender-standin",
+      "tris": 12458,
+      "tris_budget": 14000,
+      "mounts": {
+        "SK_Poppy_HandsMount": [
+          0.0,
+          0.95,
+          0.25
+        ]
+      },
+      "materials": [
+        "M_PoppyAmber",
+        "M_PoppyCopper",
+        "M_PoppyDark",
+        "M_PoppyGlow",
+        "M_PoppyGlowWarm",
+        "M_PoppyGoggle",
+        "M_PoppyHi",
+        "M_PoppyLeather",
+        "M_PoppyMetal",
+        "M_PoppyRust",
+        "M_PoppyShell",
+        "M_PoppyTeal"
+      ],
+      "parts_count": 176,
+      "bbox_three": {
+        "min": [
+          -0.3896,
+          0.0,
+          -0.3142
+        ],
+        "max": [
+          0.3896,
+          1.358,
+          0.3212
+        ],
+        "size": [
+          0.7792,
+          1.358,
+          0.6354
+        ]
+      },
+      "bytes": 1411068,
+      "objects": 178,
+      "mesh_objects": 176,
+      "seconds": 2.18,
+      "output": "apps/web-prototype/public/assets/models/SK_Poppy.glb"
+    },
+    {
+      "name": "SK_GoldenPuppy",
+      "source": "blender-standin(程序化精雕替身)",
+      "source_kind": "blender-standin",
+      "tris": 7492,
+      "tris_budget": 8000,
+      "mounts": {
+        "SK_GoldenPuppy_MouthMount": [
+          0.0,
+          0.48,
+          0.34
+        ],
+        "SK_GoldenPuppy_TailPivot": [
+          0.0,
+          0.43,
+          -0.265
+        ]
+      },
+      "materials": [
+        "M_PuppyBandanaDeep",
+        "M_PuppyBandanaRed",
+        "M_PuppyEye",
+        "M_PuppyEyeHighlight",
+        "M_PuppyFurCream",
+        "M_PuppyFurGold",
+        "M_PuppyFurGoldDeep",
+        "M_PuppyMouthDark",
+        "M_PuppyNose",
+        "M_PuppyTongue"
+      ],
+      "parts_count": 88,
+      "bbox_three": {
+        "min": [
+          -0.1861,
+          0.0,
+          -0.387
+        ],
+        "max": [
+          0.1861,
+          0.6846,
+          0.392
+        ],
+        "size": [
+          0.3722,
+          0.6846,
+          0.779
+        ]
+      },
+      "bytes": 338056,
+      "objects": 91,
+      "mesh_objects": 88,
+      "seconds": 3.23,
+      "output": "apps/web-prototype/public/assets/models/SK_GoldenPuppy.glb"
+    },
+    {
+      "name": "SM_Buggy",
+      "source": "blender-standin(程序化精雕替身)",
+      "source_kind": "blender-standin",
+      "tris": 13304,
+      "tris_budget": 14000,
+      "mounts": {
+        "SM_Buggy_HeadlightMount": [
+          0.0,
+          0.772,
+          1.455
+        ]
+      },
+      "materials": [
+        "M_BuggyChrome",
+        "M_BuggyCopper",
+        "M_BuggyDark",
+        "M_BuggyGlass",
+        "M_BuggyGlow",
+        "M_BuggyMetal",
+        "M_BuggyMud",
+        "M_BuggyPaintCream",
+        "M_BuggyPaintOrange",
+        "M_BuggyRust",
+        "M_BuggySeat",
+        "M_BuggySeatTrim",
+        "M_BuggyTailLight",
+        "M_BuggyTarp",
+        "M_BuggyTire"
+      ],
+      "parts_count": 212,
+      "bbox_three": {
+        "min": [
+          -0.974,
+          0.0,
+          -1.3905
+        ],
+        "max": [
+          0.974,
+          1.918,
+          1.4892
+        ],
+        "size": [
+          1.948,
+          1.918,
+          2.8797
+        ]
+      },
+      "bytes": 1594216,
+      "objects": 214,
+      "mesh_objects": 212,
+      "seconds": 5.38,
+      "output": "apps/web-prototype/public/assets/models/SM_Buggy.glb"
+    }
+  ],
+  "seconds": 5.64,
+  "usage": "three: Blender(x,y,z) -> Three(x,z,-y); 正面/车头朝 Three +Z；原点在脚底/轮底"
+}

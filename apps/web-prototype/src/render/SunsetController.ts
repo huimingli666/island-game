@@ -42,6 +42,11 @@ export const SUNSET_OBJECT_NAMES = {
 
 export type SunsetPhase = 'day' | 'dusk' | 'night';
 
+/** R05/R08：HDRI 天穹曝光目标（HdriEnvironment 实现）；nightFactor 平滑压暗背景/IBL，绝不黑屏。 */
+export interface SunsetHdriTarget {
+  applyNightFactor(nightFactor: number): void;
+}
+
 export interface SunsetControllerOptions {
   /** 场景根节点（或 IslandSliceScene）；也可稍后 attach()。 */
   root?: Object3D | null;
@@ -54,6 +59,8 @@ export interface SunsetControllerOptions {
   starCount?: number;
   starRadius?: number;
   randomSeed?: number;
+  /** 可选：同步驱动真实 HDRI 背景曝光与 IBL 强度（避免日落→入夜背景亮度突变）。 */
+  hdri?: SunsetHdriTarget | null;
 }
 
 export interface SunsetState {
@@ -322,6 +329,7 @@ export class SunsetController {
   private water: Mesh | null = null;
   private clouds: Mesh | null = null;
   private fog: FogExp2 | null = null;
+  private hdri: SunsetHdriTarget | null = null;
   private stars: Points<BufferGeometry, PointsMaterial> | null = null;
   private starsOwned = false;
   private dayPalette: Palette = clonePalette(FALLBACK_DAY);
@@ -350,6 +358,7 @@ export class SunsetController {
     this.starCount = Math.max(0, Math.floor(options.starCount ?? DEFAULT_STAR_COUNT));
     this.starRadius = Math.max(1, options.starRadius ?? DEFAULT_STAR_RADIUS);
     this.randomSeed = options.randomSeed ?? DEFAULT_RANDOM_SEED;
+    this.hdri = options.hdri ?? null;
     this.current = clamp01(options.initialNightFactor ?? 0);
     this.target = this.current;
     this.starOpacity = this.current >= 1 ? 1 : 0;
@@ -357,6 +366,12 @@ export class SunsetController {
   }
 
   // ---------------- 只读状态 ----------------
+
+  /** 绑定/替换 HDRI 曝光目标（App 在 HDRI 异步加载完成后调用）。 */
+  setHdriTarget(target: SunsetHdriTarget | null): void {
+    this.hdri = target;
+    if (target) target.applyNightFactor(this.state.nightFactor);
+  }
 
   get nightFactor(): number {
     return this.current;
@@ -779,10 +794,14 @@ export class SunsetController {
       material.size = 1.6 + this.starOpacity * 0.9;
       this.stars.visible = this.starOpacity > 0.01;
     }
+
+    // HDRI 天穹/IBL 曝光：与 nightFactor 同步做平滑曲线，避免入夜背景突变或黑屏。
+    this.hdri?.applyNightFactor(f);
   }
 
   /** 恢复一组关键帧到场景对象（不触碰星空）。 */
   private restorePalette(palette: Palette): void {
+    this.hdri?.applyNightFactor(0);
     if (this.sun) {
       this.sun.color.copy(palette.sunColor);
       this.sun.intensity = palette.sunIntensity;

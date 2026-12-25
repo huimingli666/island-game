@@ -25,3 +25,4 @@ export {
 } from './PerfHud';
 export { PhotoMode, type PhotoModeOptions } from './PhotoMode';
 export { EngineHost, type EngineHostOptions } from './EngineHost';
+export { PostPipeline, type PostPipelineOptions } from './PostPipeline';

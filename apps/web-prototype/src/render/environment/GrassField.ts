@@ -286,10 +286,18 @@ export class GrassField extends InstancedMesh {
       1,
       Math.min(Math.floor(requested), budget.maxGrassInstances),
     );
-    const geometry = createBladeGeometry(
-      options.bladeWidth ?? DEFAULT_BLADE_WIDTH,
-      options.bladeHeight ?? DEFAULT_BLADE_HEIGHT,
-    );
+    const clump = options.clumpGeometry ?? null;
+    const geometry = clump
+      ? clump
+      : createBladeGeometry(
+          options.bladeWidth ?? DEFAULT_BLADE_WIDTH,
+          options.bladeHeight ?? DEFAULT_BLADE_HEIGHT,
+        );
+    let clumpMaxHeight = options.clumpMaxHeightM;
+    if (clump && clumpMaxHeight === undefined) {
+      clump.computeBoundingBox();
+      clumpMaxHeight = Math.max(0.3, clump.boundingBox?.max.y ?? 0.75);
+    }
     const windDir = new Vector2(
       options.windDirection?.[0] ?? 1,
       options.windDirection?.[1] ?? 0.35,
@@ -297,7 +305,7 @@ export class GrassField extends InstancedMesh {
     if (windDir.lengthSq() === 0) windDir.set(1, 0);
     windDir.normalize();
     const material = new ShaderMaterial({
-      name: 'M_GrassBlade',
+      name: clump ? 'M_GrassClump' : 'M_GrassBlade',
       uniforms: UniformsUtils.merge([
         UniformsLib.lights,
         {
@@ -307,13 +315,22 @@ export class GrassField extends InstancedMesh {
           uWindDir: { value: windDir.clone() },
           uBaseColor: { value: new Color(options.baseColor ?? DEFAULT_BASE_COLOR) },
           uTipColor: { value: new Color(options.tipColor ?? DEFAULT_TIP_COLOR) },
+          uSunDir: {
+            value: new Vector3(...(options.sunDirection ?? [0.45, 0.72, -0.35])).normalize(),
+          },
+          uSunColor: { value: new Color(options.sunColor ?? 0xfff0d2) },
+          uSunIntensity: { value: options.sunIntensity ?? 0.9 },
+          uSkyColor: { value: new Color(options.skyColor ?? 0xa9d8ff) },
+          uGroundColor: { value: new Color(options.groundColor ?? 0x3f5d40) },
+          uMaxHeight: { value: clumpMaxHeight ?? 0.75 },
         },
       ]) as unknown as GrassUniforms,
-      vertexShader: GRASS_VERTEX_SHADER,
-      fragmentShader: GRASS_FRAGMENT_SHADER,
+      vertexShader: clump ? CLUMP_VERTEX_SHADER : GRASS_VERTEX_SHADER,
+      fragmentShader: clump ? CLUMP_FRAGMENT_SHADER : GRASS_FRAGMENT_SHADER,
       side: DoubleSide,
       toneMapped: true,
-      lights: true,
+      lights: !clump,
+      vertexColors: clump ? true : false,
     });
     super(geometry, material, maxInstances);
 

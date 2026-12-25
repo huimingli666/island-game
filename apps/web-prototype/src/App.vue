@@ -5,25 +5,19 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import {
   FogExp2,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
   Raycaster,
   Scene,
-  SphereGeometry,
   Vector2,
   Vector3,
 } from 'three';
 import { EngineHost } from './render/EngineHost';
 import { QualityManager } from './render/QualityManager';
 import { PerfHud } from './render/PerfHud';
-import { IslandSliceScene } from './scene/IslandSliceScene';
+import { BlenderIslandScene } from './scene/BlenderIslandScene';
 import { RealAssetRegistry } from './scene/RealAssetRegistry';
-import { groundHeightAt } from './scene/terrainHeight';
 import { PhysicsWorld } from './physics/PhysicsWorld';
-import { buildStaticColliders } from './physics/CollisionBuilder';
 import { PlayerController } from './physics/PlayerController';
 import { InputManager } from './input/InputManager';
 import { OrbitFollowCamera } from './camera/OrbitFollowCamera';
@@ -45,6 +39,7 @@ import {
 } from './gameplay/gameEvents';
 import { GrassSlideController } from './gameplay/GrassSlideController';
 import { RailVehicle, TRACK_COASTER_CONFIG } from './gameplay/RailVehicle';
+import { SteamTrainController } from './gameplay/SteamTrainController';
 import { TrafficLightSystem } from './gameplay/TrafficLightSystem';
 import { HomeInteractables } from './gameplay/HomeInteractables';
 import { GatherableNode } from './gameplay/GatherableNode';
@@ -63,6 +58,8 @@ import {
 } from './ui';
 import { AudioManager } from './audio';
 import { SunsetController } from './render/SunsetController';
+import { HdriEnvironment } from './render/environment/HdriEnvironment';
+import { PostPipeline } from './render/PostPipeline';
 import {
   LEARNING_EVENTS,
   LearningService,
@@ -96,7 +93,10 @@ interface SaveData {
 interface Runtime {
   engine: EngineHost;
   physics: PhysicsWorld;
-  island: IslandSliceScene;
+  island: BlenderIslandScene;
+  hdri: HdriEnvironment | null;
+  post: PostPipeline | null;
+  steam: SteamTrainController | null;
   assetRegistry: RealAssetRegistry;
   scene: Scene;
   camera: PerspectiveCamera;
@@ -324,29 +324,6 @@ async function createSaveManager(): Promise<{
   return { manager, loaded, persistent };
 }
 
-function createApplePlaceholder(): Group {
-  const group = new Group();
-  group.name = 'SM_Market_Apple';
-  group.position.set(-13.2, 0.78, 6.05);
-  const body = new Mesh(
-    new SphereGeometry(0.28, 16, 12),
-    new MeshStandardMaterial({ color: 0xe8483f, roughness: 0.42, metalness: 0.05 }),
-  );
-  body.name = 'SM_Market_Apple_Body';
-  body.scale.set(1, 0.92, 1);
-  body.castShadow = true;
-  group.add(body);
-  const stem = new Mesh(
-    new SphereGeometry(0.08, 8, 6),
-    new MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.8 }),
-  );
-  stem.name = 'SM_Market_Apple_Stem';
-  stem.scale.set(0.08, 0.28, 0.08);
-  stem.position.set(0, 0.34, 0);
-  group.add(stem);
-  return group;
-}
-
 function syncDebug(): void {
   if (!runtime || !debugEnabled || !debugApi) return;
   debugApi.getState = () => {
@@ -429,7 +406,10 @@ function syncDebug(): void {
   debugApi.teleport = (x: number, z: number, y?: number) => {
     const current = runtime;
     if (!current) return false;
-    const targetY = typeof y === 'number' && Number.isFinite(y) ? y : 0.25;
+    const targetY =
+      typeof y === 'number' && Number.isFinite(y)
+        ? y
+        : current.island.heightAt(x, z) + 0.06;
     current.freeCamera = null;
     current.player.teleport(x, targetY, z);
     current.physics.step();
@@ -486,6 +466,106 @@ function syncDebug(): void {
       facingYaw: current.player.facing,
     });
     return true;
+  };
+  debugApi.setPostEnabled = (enabled: boolean): boolean => {
+    const current = runtime;
+    if (!current) return false;
+    current.post?.setEnabled(enabled);
+    return current.post?.enabled ?? false;
+  };
+  // 验收调色辅助（?e2e=1 可用，不影响正式逻辑；用于对齐 HDRI 太阳光晕与画面色温）。
+  debugApi.setSunDebug = (options: {
+    direction?: [number, number, number];
+    bias?: number;
+    normalBias?: number;
+    mapSize?: number;
+  }): Record<string, unknown> => {
+    const current = runtime;
+    if (!current) return {};
+    const sun = current.island.sunLight;
+    if (options.direction) {
+      const dir = new Vector3(...options.direction).normalize();
+      sun.position.set(sun.target.position.x + dir.x * 82, sun.target.position.y + dir.y * 82, sun.target.position.z + dir.z * 82);
+    }
+    if (typeof options.bias === 'number') sun.shadow.bias = options.bias;
+    if (typeof options.normalBias === 'number') sun.shadow.normalBias = options.normalBias;
+    if (typeof options.mapSize === 'number') {
+      sun.shadow.mapSize.set(options.mapSize, options.mapSize);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null as never;
+    }
+    sun.shadow.camera.updateProjectionMatrix();
+    current.engine.renderer.shadowMap.needsUpdate = true;
+    return { sunPosition: sun.position.toArray(), bias: sun.shadow.bias, normalBias: sun.shadow.normalBias, mapSize: sun.shadow.mapSize.toArray() };
+  };
+  debugApi.getShadowDebug = (): Record<string, unknown> => {
+    const current = runtime;
+    if (!current) return {};
+    const sun = current.island.sunLight;
+    const shadowCamera = sun.shadow.camera;
+    const casters: string[] = [];
+    const receivers: string[] = [];
+    current.scene.traverse((object) => {
+      const mesh = object as unknown as { isMesh?: boolean; castShadow?: boolean; receiveShadow?: boolean; name?: string };
+      if (mesh.isMesh) {
+        if (mesh.castShadow) casters.push(mesh.name ?? '?');
+        if (mesh.receiveShadow) receivers.push(mesh.name ?? '?');
+      }
+    });
+    return {
+      shadowMapEnabled: current.engine.renderer.shadowMap.enabled,
+      shadowMapType: current.engine.renderer.shadowMap.type,
+      sunCastShadow: sun.castShadow,
+      sunIntensity: sun.intensity,
+      sunPosition: sun.position.toArray(),
+      targetPosition: sun.target.position.toArray(),
+      targetInScene: Boolean(sun.target.parent),
+      shadowMapSize: sun.shadow.mapSize.toArray(),
+      hasShadowMap: Boolean(sun.shadow.map),
+      camera: {
+        left: shadowCamera.left,
+        right: shadowCamera.right,
+        top: shadowCamera.top,
+        bottom: shadowCamera.bottom,
+        near: shadowCamera.near,
+        far: shadowCamera.far,
+      },
+      bias: sun.shadow.bias,
+      normalBias: sun.shadow.normalBias,
+      casters,
+      receivers,
+    };
+  };
+  debugApi.setHdriRotationY = (radians: number): number | null => {
+    const current = runtime;
+    if (!current?.hdri) return null;
+    current.hdri.setRotationY(radians);
+    return radians;
+  };
+  debugApi.setLook = (options: {
+    exposure?: number;
+    sunIntensity?: number;
+    envIntensity?: number;
+    bgIntensity?: number;
+  }): Record<string, number | null> => {
+    const current = runtime;
+    if (!current) return {};
+    if (typeof options.exposure === 'number') current.engine.renderer.toneMappingExposure = options.exposure;
+    if (typeof options.sunIntensity === 'number') current.island.sunLight.intensity = options.sunIntensity;
+    if (current.hdri) {
+      if (typeof options.bgIntensity === 'number' || typeof options.envIntensity === 'number') {
+        current.hdri.setIntensity(
+          options.bgIntensity ?? current.hdri.state.backgroundIntensity,
+          options.envIntensity ?? current.hdri.state.environmentIntensity,
+        );
+      }
+    }
+    return {
+      exposure: current.engine.renderer.toneMappingExposure,
+      sunIntensity: current.island.sunLight.intensity,
+      envIntensity: current.hdri?.state.environmentIntensity ?? null,
+      bgIntensity: current.hdri?.state.backgroundIntensity ?? null,
+    };
   };
   debugApi.flushSave = async (): Promise<boolean> => {
     if (!runtime) return false;
@@ -976,14 +1056,28 @@ async function boot(): Promise<void> {
   const eventBus = new GameEventBus();
   const suppressScope = new SuppressScope();
   const scene = new Scene();
-  const island = new IslandSliceScene();
+  // R06：真实 Blender 整景场景（coastal_island.glb + 地标/火车/灯塔/小屋/过山车/角色/树/草 + COL_Terrain）。
+  const island = new BlenderIslandScene();
+  await island.load();
   scene.add(island);
+  const anchors = island.anchors;
   // 柔和海天空气透视：让远景/海面/山坡产生纵深层次（夜色会由 SunsetController 同步变色）。
-  scene.fog = new FogExp2(0xcfe9ff, 0.0042);
-  const apple = createApplePlaceholder();
-  scene.add(apple);
-  // far 扩至 2400，确保俯瞰时 1800m 大海与 1100m 天空穹顶永不裁出直角边缘
-  const camera = new PerspectiveCamera(65, 16 / 9, 0.1, 2400);
+  scene.fog = new FogExp2(0xcfe9ff, 0.0018);
+  // 真实海岸尺度（220m 海岛 + 130m 外灯塔）：FogExp2 密度压低，远景仍清晰而有空气透视。
+  const heroCamera = anchors.camera_hero ?? {
+    position: [-40.8, 18.188, 33] as [number, number, number],
+    target: [-37.6, 16.016, 26.4] as [number, number, number],
+    fov: 54,
+    far: 2600,
+  };
+  const camera = new PerspectiveCamera(
+    heroCamera?.fov ?? 54,
+    16 / 9,
+    0.1,
+    heroCamera?.far ?? 2600,
+  );
+  // FpvRig 前景（草坡车把/双手、过山车安全杆）挂在相机子节点；相机必须入 scene 才会被渲染。
+  scene.add(camera);
   const assetRegistry = new RealAssetRegistry();
 
   const saved = await createSaveManager();
@@ -1019,36 +1113,100 @@ async function boot(): Promise<void> {
     toneMappingExposure: 1.0,
   });
   engine.setScene(scene, camera);
-  // PMREM：从程序天空生成轻量环境贴图，激活 ToonPbrMaterial 烤漆高光/金属反射。
-  // 首屏可交互（ready）后再异步生成，避免把 PMREM 编译/渲染阻塞在首屏关键路径上。
-  const applyEnvironment = (): void => {
-    if (runtimeRef?.disposed) return;
+  // 开屏越肩明信片机位（anchors.camera_hero）：先对齐相机，随后在 tick 中作为 freeCamera 保持；
+  // 玩家一有移动/视角输入即切回 54° 越肩 Orbit Follow。
+  camera.position.set(heroCamera.position[0], heroCamera.position[1], heroCamera.position[2]);
+  camera.lookAt(heroCamera.target[0], heroCamera.target[1], heroCamera.target[2]);
+  camera.updateProjectionMatrix();
+
+  // R05 真 HDRI 天空 + IBL：成功则同时驱动 scene.background 与 scene.environment；
+  // .hdr 缺失/解码失败时安全回退 BlenderIslandScene 的程序 SkyDome + PMREM（不产生 console.error）。
+  let hdri: HdriEnvironment | null = null;
+  const hdriCandidate = new HdriEnvironment({
+    url: 'assets/skybox/shinkai_sky.hdr',
+    backgroundIntensity: 0.95,
+    environmentIntensity: 0.1,
+    rotationY: 2.75,
+  });
+  try {
+    const loadedHdri = await hdriCandidate.load(engine.renderer, scene);
+    if (loadedHdri) {
+      hdri = hdriCandidate;
+      sunset.setHdriTarget(hdri);
+    } else {
+      hdriCandidate.dispose();
+    }
+  } catch (error) {
+    console.warn('[island] HDRI environment fallback', error);
+  }
+  if (!hdri) {
     try {
-      const environment = island.setupEnvironment(engine.renderer);
-      if (environment) {
-        scene.environment = environment;
-        scene.environmentIntensity = 0.86;
+      const envTexture = island.enableFallbackSky(engine.renderer);
+      if (envTexture) {
+        scene.environment = envTexture;
+        scene.environmentIntensity = 0.9;
       }
     } catch (error) {
-      console.warn('[island] PMREM environment generation skipped', error);
+      console.warn('[island] procedural sky fallback failed', error);
     }
-  };
+  }
+
+  // R05 电影感轻后期（极轻 Bloom + 色温/轻对比/柔暗角；Low/降级自动关 Bloom）。
+  let post: PostPipeline | null = null;
+  try {
+    post = new PostPipeline(engine.renderer, scene, camera, {
+      bloomStrength: 0.22,
+      bloomRadius: 0.36,
+      bloomThreshold: 1.12,
+      colorGrade: true,
+      enabled: true,
+    });
+    engine.setPostPipeline(post);
+  } catch (error) {
+    console.warn('[island] post pipeline disabled', error);
+    engine.setPostPipeline(null);
+    post = null;
+  }
 
   const physics = await PhysicsWorld.create();
-  buildStaticColliders(physics, island);
+  // 真实 Rapier trimesh：从 coastal_island.glb 的 COL_Terrain 提取（不再用旧方块静态碰撞）。
+  try {
+    island.buildTerrainCollider(physics);
+  } catch (error) {
+    console.warn('[island] terrain collider setup failed', error);
+  }
   const poppy = island.getObjectByName('SK_Poppy');
   if (!poppy) throw new Error('SK_Poppy 节点缺失');
-  // 开屏明信片站位：西南草坡，面向阳光小屋 / 红绿灯街口 / 翡翠山坡（镜头在右后上方越肩）。
+  // 概念图站位的真实地面出生点；旧存档坐标若与新岛地形不符则回退默认出生。
   const defaultSpawn: [number, number, number] = [
-    -28,
-    groundHeightAt(-28, -13.8) + 0.1,
-    -13.8,
+    anchors.spawn_poppy[0],
+    anchors.spawn_poppy[1] + 0.06,
+    anchors.spawn_poppy[2],
   ];
-  const defaultFacingYaw = 1.02;
-  const spawn: [number, number, number] = loaded?.position
-    ? [loaded.position[0], loaded.position[1], loaded.position[2]]
-    : defaultSpawn;
+  const defaultFacingYaw = anchors.spawn_poppy_yaw;
+  let spawn: [number, number, number] = defaultSpawn;
+  if (loaded?.position) {
+    const [sx, sy, sz] = loaded.position;
+    const ground = island.heightAt(sx, sz);
+    if (
+      Number.isFinite(ground) &&
+      ground > 0.2 &&
+      Math.abs(sy - ground) < 1.8
+    ) {
+      spawn = [sx, sy, sz];
+    }
+  }
   const player = new PlayerController({ physics, object: poppy, spawn });
+  // 小狗与小金毛静立在概念图站位（自然面向海湾/石桥）；由场景资产负责贴地。
+  const puppyNode = island.getObjectByName('SK_GoldenPuppy');
+  if (puppyNode) {
+    puppyNode.position.set(
+      anchors.spawn_puppy[0],
+      anchors.spawn_puppy[1],
+      anchors.spawn_puppy[2],
+    );
+    puppyNode.rotation.y = anchors.spawn_puppy_yaw;
+  }
   if (loaded?.facingYaw !== undefined) {
     // 读档朝向在首次物理稳定后应用，避免 0 值与默认冲突。
     player.teleport(spawn[0], spawn[1], spawn[2]);
@@ -1057,14 +1215,23 @@ async function boot(): Promise<void> {
     player.setFacing(defaultFacingYaw);
   }
   const probe = physics.createCameraProbe(player.colliderHandle);
-  // 开屏越肩明信片机位：略高于默认距离且带肩偏移，保证 Poppy/小金毛前景与全岛地标同框。
+  // 越肩跟随：54° 电影感 FOV + 6.2m 弹簧臂 + 0.9m 肩偏移；默认俯仰 8°。初始画面仍由 camera_hero 取景。
   const orbit = new OrbitFollowCamera({
     camera,
     probe,
-    defaultPitchDeg: 7,
+    defaultPitchDeg: 8,
     config: {
       ...CAMERA_CONFIG,
-      springArm: { ...CAMERA_CONFIG.springArm, distanceM: 5.8, shoulderOffsetM: 1.15 },
+      fovMinDeg: 46,
+      fovMaxDeg: 62,
+      defaultFovDeg: heroCamera?.fov ?? 54,
+      springArm: {
+        ...CAMERA_CONFIG.springArm,
+        distanceM: 6.2,
+        minDistanceM: 1.4,
+        targetHeightM: 1.4,
+        shoulderOffsetM: 0.9,
+      },
     },
   });
   orbit.snapTo({
@@ -1095,8 +1262,26 @@ async function boot(): Promise<void> {
     eventBus,
     suppressScope,
     playerController: player,
+    startPoint: anchors.slide_start,
+    pathPoints: anchors.slide_path_points,
+    exitPoint: anchors.slide_path_points[anchors.slide_path_points.length - 1],
+    hideObjectNames: ['SK_Poppy', 'SK_GoldenPuppy'],
     onExit: onRideExit,
   });
+  // 过山车：沿 anchors.coaster_curve_points 9 段闭环驱动 Blender 车厢；旧程序化蓝管不再生成。
+  const coasterPoints = anchors.coaster_curve_points
+    .slice(0, -1)
+    .map((p) => [p[0], p[1] + 3.2, p[2]] as readonly [number, number, number]);
+  const coasterConfig = {
+    ...TRACK_COASTER_CONFIG,
+    closed: true,
+    points: coasterPoints,
+    stationStopIndices: [0],
+    stationDwellSec: 2.2,
+    maxSpeed: 10.5,
+    cruiseSpeed: 4.6,
+    minSpeed: 1.8,
+  };
   const rail = new RailVehicle({
     scene,
     camera,
@@ -1104,45 +1289,78 @@ async function boot(): Promise<void> {
     eventBus,
     suppressScope,
     playerController: player,
-    config: TRACK_COASTER_CONFIG,
-    // 轨道蓝管半径 0.13 / 车轮半径 0.32：车厢整体抬高 0.42，车轮坐于管顶、管体不穿车厢底。
-    carOffsetY: 0.42,
-    trackRadiusM: 0.13,
+    config: coasterConfig,
+    createTrackGeometry: false,
+    // 轨道模块中心线高 3.2 / 轨顶 3.3；Blender 车厢轮底已重定位为本地 0。
+    carOffsetY: 0.1,
+    // Blender 车厢余量：轮底本地 0 / 车顶 ~1.75m；FPV 镜头坐在座椅上方（高于车体，不糊屏）。
+    fpvSeatOffsetY: 1.32,
+    fpvSeatOffsetForward: 0.12,
+    carObject: island.getObjectByName('SM_CoasterCar') ?? undefined,
+    exitPoint: anchors.coaster_station,
     onExit: onRideExit,
   });
+  const trafficAnchor = anchors.traffic_crossing;
   const traffic = new TrafficLightSystem({
     eventBus,
     scene,
     redSec: 8,
     greenSec: 8,
     yellowSec: 2,
+    zone: {
+      minX: trafficAnchor[0] - 2.2,
+      maxX: trafficAnchor[0] + 2.2,
+      minZ: trafficAnchor[2] - 2.2,
+      maxZ: trafficAnchor[2] + 2.2,
+    },
+    northReturnZ: trafficAnchor[2] + 2.8,
+    southReturnZ: trafficAnchor[2] - 2.8,
+    createZebraIndicators: false,
   });
+  // 小屋门廊交互点：以 cottage 局部坐标（正门 +Z）经 yaw -1.2 旋转到世界。
+  const cottageAnchor = anchors.cottage_pos;
+  const cottageYaw = anchors.cottage_yaw;
+  const cottageToWorld = (lx: number, lz: number): [number, number, number] => {
+    const cos = Math.cos(cottageYaw);
+    const sin = Math.sin(cottageYaw);
+    return [
+      cottageAnchor[0] + lx * cos + lz * sin,
+      cottageAnchor[1] + 0.55,
+      cottageAnchor[2] - lx * sin + lz * cos,
+    ];
+  };
   const home = new HomeInteractables({
     eventBus,
     suppressScope,
     scene,
     initialOutfit: outfit.value,
+    wardrobePoint: cottageToWorld(-1.6, 6.4),
+    mealPoint: cottageToWorld(0.2, 6.8),
+    restPoint: cottageToWorld(1.9, 6.6),
+    puddles: [
+      { x: cottageAnchor[0] - 2.5, z: cottageAnchor[2] + 10.5, radius: 1.1 },
+      { x: cottageAnchor[0] + 1.8, z: cottageAnchor[2] + 11.2, radius: 1.0 },
+    ],
+    createPuddleVisuals: false,
   });
-  const gathers = [
-    new GatherableNode({
-      eventBus,
-      scene,
-      nodeId: 'shell_01',
-      itemType: 'shell',
-      learningNodeId: 'market_apple_hanzi_01',
-      stars: 1,
-      position: [-12.5, 0.23, 4.3],
-    }),
-    new GatherableNode({
-      eventBus,
-      scene,
-      nodeId: 'star_02',
-      itemType: 'star',
-      learningNodeId: 'market_apple_english_01',
-      stars: 2,
-      position: [-8.5, 0.23, 4.2],
-    }),
+  const gatherLearningCycle = [
+    'market_apple_hanzi_01',
+    'market_apple_english_01',
+    'market_apple_pinyin_01',
   ];
+  const gathers = (anchors.gather_points ?? []).map(
+    (point, index) =>
+      new GatherableNode({
+        eventBus,
+        scene,
+        nodeId: point.id ?? `gather_${index + 1}`,
+        itemType: point.kind ?? 'apple',
+        learningNodeId: gatherLearningCycle[index % gatherLearningCycle.length] ?? null,
+        stars: 1,
+        position: point.position,
+        createVisual: false,
+      }),
+  );
   const nodes = loadNodes();
   scanTargetsRef.value = buildScanTargets(scene, nodes);
   const learning = new LearningService({
@@ -1154,11 +1372,29 @@ async function boot(): Promise<void> {
     },
     eventBus,
   });
+  // 蒸汽火车石桥巡航 + 烟囱白烟（零每帧 GC 粒子池）。
+  const trainNode = island.getObjectByName('SM_SteamTrain');
+  const steam =
+    trainNode !== undefined
+      ? new SteamTrainController({
+          parent: scene,
+          train: trainNode,
+          trainCurvePoints: anchors.train_curve_points,
+          railTopY: 12.42,
+          trackZ: -42,
+          startX: 10,
+          cruiseSpeedMps: 2.6,
+        })
+      : null;
+  steam?.setPixelRatio(quality.getState().pixelRatio);
 
   runtimeRef = {
     engine,
     physics,
     island,
+    hdri,
+    post,
+    steam,
     assetRegistry,
     scene,
     camera,
@@ -1205,7 +1441,12 @@ async function boot(): Promise<void> {
     onFootFpv: false,
     fpvYaw: orbit.state.yaw,
     fpvPitch: 0,
-    freeCamera: null,
+    // 开屏即 1:1 概念图机位（camera_hero）；玩家一有输入在 tick 顶部清除并切回越肩跟随。
+    freeCamera: {
+      position: [heroCamera.position[0], heroCamera.position[1], heroCamera.position[2]],
+      target: [heroCamera.target[0], heroCamera.target[1], heroCamera.target[2]],
+      fovDeg: heroCamera.fov ?? 54,
+    },
   };
   runtime = runtimeRef;
   subscribe(runtimeRef);
@@ -1235,6 +1476,13 @@ async function boot(): Promise<void> {
   runtimeRef.cleanupDom.push(() => window.removeEventListener('pagehide', onPageHide));
   if (debugEnabled) {
     debugApi = {};
+    debugApi.__scene = scene;
+    debugApi.__renderer = engine.renderer;
+    debugApi.__camera = camera;
+    debugApi.__island = island;
+    debugApi.__input = input;
+    debugApi.__player = player;
+    debugApi.__orbit = orbit;
     (window as unknown as { __islandDebug?: Record<string, unknown> }).__islandDebug = debugApi;
     syncDebug();
   }
@@ -1244,17 +1492,6 @@ async function boot(): Promise<void> {
   uiReady.value = true;
   ready.value = true;
   syncDebug();
-  const environmentTimer = window.setTimeout(() => {
-    applyEnvironment();
-    void assetRegistry
-      .loadFromManifest('assets/asset-manifest.json', island, scene, engine.renderer)
-      .then((report) => {
-        if (report.errors.length > 0) {
-          console.warn('[island] RealAssetRegistry warnings', report.errors);
-        }
-      });
-  }, 0);
-  runtimeRef.cleanupDom.push(() => window.clearTimeout(environmentTimer));
   await nextTick();
   uiRootRef.value?.startEyeCare();
 }
@@ -1384,7 +1621,9 @@ function tick(current: Runtime, dt: number): void {
       }
     }
   }
-  current.island.update(current.elapsed);
+  current.island.update(current.elapsed, dt);
+  current.steam?.update(dt);
+  if (current.post) current.post.setNightFactor(current.sunset.nightFactor);
   current.assetRegistry.update(dt);
   syncMode(current);
   current.sunset.update(dt * 1000);
@@ -1419,6 +1658,8 @@ async function disposeRuntime(): Promise<void> {
   current.engine.dispose();
   current.audio.dispose();
   current.sunset.dispose();
+  current.steam?.dispose();
+  current.hdri?.dispose();
   current.slide.dispose();
   current.rail.dispose();
   current.traffic.dispose();
@@ -1463,7 +1704,6 @@ onBeforeUnmount(() => {
   if (!spikePath.value) void disposeRuntime();
 });
 
-void Group;
 </script>
 
 <template>

@@ -166,6 +166,10 @@ export class PostPipeline {
     this.bloomPass.strength = enabled ? this.bloomBaseStrength : 0;
   }
 
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+  }
+
   setNightFactor(nightFactor: number): void {
     if (!Number.isFinite(nightFactor)) return;
     const clamped = Math.max(0, Math.min(1, nightFactor));

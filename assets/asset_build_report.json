@@ -1,0 +1,1056 @@
+{
+  "schema": "route2-asset-build-report/1",
+  "date": "2026-12-25T05:14:48.482Z",
+  "project": "光之积木岛 · 路线2 Blender→Three.js 资产构建",
+  "command": "pnpm run assets:build --validate-only",
+  "validateOnly": true,
+  "heroOnly": false,
+  "durationMs": 52,
+  "durationSec": 0.1,
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "darwin-x64",
+    "blenderBin": "/Applications/Blender.app/Contents/MacOS/Blender",
+    "blenderAvailable": true,
+    "root": "/Users/lihuiming/李慧明/益智游戏"
+  },
+  "r01": {
+    "markers": [
+      "apps/web-prototype/public/assets/textures/pbr_grass_albedo.jpg",
+      "apps/web-prototype/public/assets/skybox/shinkai_sky.hdr"
+    ],
+    "missing": [],
+    "fetched": false,
+    "skipped": true
+  },
+  "steps": [],
+  "models": [
+    {
+      "file": "apps/web-prototype/public/assets/models/SK_GoldenPuppy.glb",
+      "name": "SK_GoldenPuppy",
+      "label": "红领巾小金毛 GoldenPuppy",
+      "bytes": 338056,
+      "triangles": 7492,
+      "uniqueTriangles": 7492,
+      "nodeCount": 91,
+      "meshCount": 88,
+      "materialNames": [
+        "M_PuppyFurCream",
+        "M_PuppyFurGoldDeep",
+        "M_PuppyBandanaRed",
+        "M_PuppyBandanaDeep",
+        "M_PuppyFurGold",
+        "M_PuppyEyeHighlight",
+        "M_PuppyEye",
+        "M_PuppyNose",
+        "M_PuppyMouthDark",
+        "M_PuppyTongue"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -0.1861,
+          0,
+          -0.387
+        ],
+        "max": [
+          0.1861,
+          0.6846,
+          0.392
+        ],
+        "size": [
+          0.3722,
+          0.6846,
+          0.779
+        ]
+      },
+      "roots": [
+        "SK_GoldenPuppy"
+      ],
+      "empties": [
+        "SK_GoldenPuppy",
+        "SK_GoldenPuppy_MouthMount",
+        "SK_GoldenPuppy_TailPivot"
+      ],
+      "mounts": {
+        "SK_GoldenPuppy_MouthMount": [
+          0,
+          0.48,
+          0.34
+        ],
+        "SK_GoldenPuppy_TailPivot": [
+          0,
+          0.43,
+          -0.265
+        ]
+      },
+      "hasDefaultCube": false,
+      "budget": 8000,
+      "hero": true,
+      "status": "ok",
+      "issues": [
+        {
+          "level": "info",
+          "code": "I_NO_TEX",
+          "message": "hero 未内嵌贴图（使用多材质/纯色 PBR 槽，允许）"
+        }
+      ],
+      "meshNodeCount": 88
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SK_Poppy.glb",
+      "name": "SK_Poppy",
+      "label": "波比 Poppy",
+      "bytes": 1411068,
+      "triangles": 12458,
+      "uniqueTriangles": 12458,
+      "nodeCount": 178,
+      "meshCount": 176,
+      "materialNames": [
+        "M_PoppyCopper",
+        "M_PoppyMetal",
+        "M_PoppyGlowWarm",
+        "M_PoppyTeal",
+        "M_PoppyShell",
+        "M_PoppyLeather",
+        "M_PoppyGlow",
+        "M_PoppyAmber",
+        "M_PoppyRust",
+        "M_PoppyHi",
+        "M_PoppyGoggle",
+        "M_PoppyDark"
+      ],
+      "images": [
+        {
+          "name": "wear_poppy_teal",
+          "mimeType": "image/png",
+          "bytes": 435881,
+          "embedded": true,
+          "width": null,
+          "height": null
+        },
+        {
+          "name": "wear_poppy_shell",
+          "mimeType": "image/png",
+          "bytes": 354447,
+          "embedded": true,
+          "width": null,
+          "height": null
+        }
+      ],
+      "pendingImages": 0,
+      "textureCount": 2,
+      "hasTextures": true,
+      "bbox": {
+        "min": [
+          -0.3896,
+          0,
+          -0.3142
+        ],
+        "max": [
+          0.3896,
+          1.358,
+          0.3212
+        ],
+        "size": [
+          0.7793,
+          1.358,
+          0.6354
+        ]
+      },
+      "roots": [
+        "SK_Poppy"
+      ],
+      "empties": [
+        "SK_Poppy",
+        "SK_Poppy_HandsMount"
+      ],
+      "mounts": {
+        "SK_Poppy_HandsMount": [
+          0,
+          0.95,
+          0.25
+        ]
+      },
+      "hasDefaultCube": false,
+      "budget": 14000,
+      "hero": true,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 176
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_Buggy.glb",
+      "name": "SM_Buggy",
+      "label": "鸟山明风复古越野车 Buggy",
+      "bytes": 1594216,
+      "triangles": 13304,
+      "uniqueTriangles": 13304,
+      "nodeCount": 214,
+      "meshCount": 212,
+      "materialNames": [
+        "M_BuggyMetal",
+        "M_BuggyDark",
+        "M_BuggyPaintCream",
+        "M_BuggyPaintOrange",
+        "M_BuggyChrome",
+        "M_BuggyRust",
+        "M_BuggyGlow",
+        "M_BuggyCopper",
+        "M_BuggySeatTrim",
+        "M_BuggyMud",
+        "M_BuggySeat",
+        "M_BuggyTailLight",
+        "M_BuggyTarp",
+        "M_BuggyTire",
+        "M_BuggyGlass"
+      ],
+      "images": [
+        {
+          "name": "wear_buggy_cream",
+          "mimeType": "image/png",
+          "bytes": 384237,
+          "embedded": true,
+          "width": null,
+          "height": null
+        },
+        {
+          "name": "wear_buggy_orange",
+          "mimeType": "image/png",
+          "bytes": 458279,
+          "embedded": true,
+          "width": null,
+          "height": null
+        }
+      ],
+      "pendingImages": 0,
+      "textureCount": 2,
+      "hasTextures": true,
+      "bbox": {
+        "min": [
+          -0.974,
+          0,
+          -1.3905
+        ],
+        "max": [
+          0.974,
+          1.918,
+          1.4892
+        ],
+        "size": [
+          1.9479,
+          1.918,
+          2.8797
+        ]
+      },
+      "roots": [
+        "SM_Buggy"
+      ],
+      "empties": [
+        "SM_Buggy",
+        "SM_Buggy_HeadlightMount"
+      ],
+      "mounts": {
+        "SM_Buggy_HeadlightMount": [
+          0,
+          0.772,
+          1.455
+        ]
+      },
+      "hasDefaultCube": false,
+      "budget": 14000,
+      "hero": true,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 212
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_CoastalTree.glb",
+      "name": "SM_CoastalTree",
+      "label": "海岸树",
+      "bytes": 367832,
+      "triangles": 1926,
+      "uniqueTriangles": 1926,
+      "nodeCount": 1,
+      "meshCount": 1,
+      "materialNames": [
+        "M_Bark",
+        "M_LeafCluster"
+      ],
+      "images": [
+        {
+          "name": "T_FoliageLeafCluster",
+          "mimeType": "image/png",
+          "bytes": 289258,
+          "embedded": true,
+          "width": null,
+          "height": null
+        }
+      ],
+      "pendingImages": 0,
+      "textureCount": 1,
+      "hasTextures": true,
+      "bbox": {
+        "min": [
+          -2.7311,
+          -0.0167,
+          -2.3609
+        ],
+        "max": [
+          2.7136,
+          6.58,
+          2.3573
+        ],
+        "size": [
+          5.4448,
+          6.5967,
+          4.7182
+        ]
+      },
+      "roots": [
+        "SM_CoastalTree"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 3500,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_CoasterTrack.glb",
+      "name": "SM_CoasterTrack",
+      "label": "过山车轨道",
+      "bytes": 292308,
+      "triangles": 4226,
+      "uniqueTriangles": 4226,
+      "nodeCount": 2,
+      "meshCount": 2,
+      "materialNames": [
+        "M_CoasterBlue",
+        "M_CoasterSteel",
+        "M_CoasterWood",
+        "M_Brass",
+        "M_WindowWarm",
+        "M_CoasterDark",
+        "M_CoasterCream",
+        "M_CoasterRed",
+        "M_CoasterTeal"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -5,
+          -4,
+          -1.98
+        ],
+        "max": [
+          5,
+          5.002,
+          1.98
+        ],
+        "size": [
+          10,
+          9.002,
+          3.96
+        ]
+      },
+      "roots": [
+        "SM_CoasterTrack",
+        "SM_CoasterCar"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 14000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 2
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_CollectibleApple.glb",
+      "name": "SM_CollectibleApple",
+      "label": "苹果道具（SM_CollectibleApple，与 SM_Apple 同预算 1.5k）",
+      "bytes": 31360,
+      "triangles": 1052,
+      "uniqueTriangles": 1052,
+      "nodeCount": 1,
+      "meshCount": 1,
+      "materialNames": [
+        "M_AppleRed",
+        "M_AppleStem",
+        "M_AppleLeaf"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -0.1542,
+          0,
+          -0.185
+        ],
+        "max": [
+          0.2195,
+          0.3743,
+          0.1638
+        ],
+        "size": [
+          0.3737,
+          0.3743,
+          0.3488
+        ]
+      },
+      "roots": [
+        "SM_CollectibleApple"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 1500,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_Cottage.glb",
+      "name": "SM_Cottage",
+      "label": "小屋",
+      "bytes": 549112,
+      "triangles": 7982,
+      "uniqueTriangles": 7982,
+      "nodeCount": 1,
+      "meshCount": 1,
+      "materialNames": [
+        "M_Stone",
+        "M_CottageWall",
+        "M_StoneDark",
+        "M_StoneLight",
+        "M_CottageWood",
+        "M_RoofTiles",
+        "M_MetalIron",
+        "M_ChimneyStone",
+        "M_ChimneyPot",
+        "M_WindowWarm",
+        "M_DoorTeal",
+        "M_Soil",
+        "M_FlowerLeaf",
+        "M_FlowerRed",
+        "M_FlowerYellow",
+        "M_Brass"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -4.5125,
+          0,
+          -3.7529
+        ],
+        "max": [
+          4.5125,
+          7.6,
+          7.25
+        ],
+        "size": [
+          9.025,
+          7.6,
+          11.0029
+        ]
+      },
+      "roots": [
+        "SM_Cottage"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 10000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_FpvMounts.glb",
+      "name": "SM_FpvMounts",
+      "label": "R07 FPV 草坡车把/过山车安全杆",
+      "bytes": 193660,
+      "triangles": 4836,
+      "uniqueTriangles": 4836,
+      "nodeCount": 53,
+      "meshCount": 51,
+      "materialNames": [
+        "M_FpvMetalDark",
+        "M_FpvSleeveDark",
+        "M_FpvGlove",
+        "M_FpvSleeve",
+        "M_FpvGauge",
+        "M_FpvGaugeNeedle",
+        "M_FpvMetal",
+        "M_FpvRubber",
+        "M_FpvAccent",
+        "M_FpvGaugeWarm",
+        "M_FpvPad"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -0.6148,
+          -0.4442,
+          -0.16
+        ],
+        "max": [
+          0.6148,
+          0.19,
+          0.6137
+        ],
+        "size": [
+          1.2296,
+          0.6342,
+          0.7737
+        ]
+      },
+      "roots": [
+        "SM_GrassSled_HandleBar",
+        "SM_Coaster_SafetyBar"
+      ],
+      "empties": [
+        "SM_GrassSled_HandleBar",
+        "SM_Coaster_SafetyBar"
+      ],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 8000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 51
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_GrassClump.glb",
+      "name": "SM_GrassClump",
+      "label": "草丛簇",
+      "bytes": 7296,
+      "triangles": 58,
+      "uniqueTriangles": 58,
+      "nodeCount": 1,
+      "meshCount": 1,
+      "materialNames": [
+        "M_GrassBlade",
+        "M_Flower"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -0.3016,
+          -0.0127,
+          -0.2814
+        ],
+        "max": [
+          0.2929,
+          0.8254,
+          0.3012
+        ],
+        "size": [
+          0.5944,
+          0.8381,
+          0.5826
+        ]
+      },
+      "roots": [
+        "SM_GrassClump"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 64,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_Lighthouse.glb",
+      "name": "SM_Lighthouse",
+      "label": "灯塔",
+      "bytes": 283144,
+      "triangles": 5000,
+      "uniqueTriangles": 5000,
+      "nodeCount": 1,
+      "meshCount": 1,
+      "materialNames": [
+        "M_Stone",
+        "M_StoneDark",
+        "M_DoorTeal",
+        "M_Brass",
+        "M_MetalIron",
+        "M_WindowWarm",
+        "M_LighthouseWhite",
+        "M_LighthouseRed",
+        "M_LanternGlass",
+        "M_LanternCore",
+        "M_RoofRed",
+        "M_ChimneyPot"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -2.4298,
+          0,
+          -2.4298
+        ],
+        "max": [
+          4.3046,
+          15.06,
+          3.3
+        ],
+        "size": [
+          6.7344,
+          15.06,
+          5.7298
+        ]
+      },
+      "roots": [
+        "SM_Lighthouse"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 6000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_SteamTrain.glb",
+      "name": "SM_SteamTrain",
+      "label": "蒸汽火车",
+      "bytes": 769236,
+      "triangles": 11928,
+      "uniqueTriangles": 11928,
+      "nodeCount": 2,
+      "meshCount": 1,
+      "materialNames": [
+        "M_TrainBlack",
+        "M_MetalDark",
+        "M_TrainGreen",
+        "M_Brass",
+        "M_TrainCream",
+        "M_WindowWarm",
+        "M_WheelRed",
+        "M_TrainRed",
+        "M_Coal",
+        "M_TrainTeal"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -7.86,
+          0,
+          -1.175
+        ],
+        "max": [
+          7.87,
+          4.1,
+          1.175
+        ],
+        "size": [
+          15.73,
+          4.1,
+          2.35
+        ]
+      },
+      "roots": [
+        "SM_SteamTrain"
+      ],
+      "empties": [
+        "Mount_Smoke"
+      ],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 14000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_StreetCrossing.glb",
+      "name": "SM_StreetCrossing",
+      "label": "斑马线",
+      "bytes": 118508,
+      "triangles": 3928,
+      "uniqueTriangles": 3928,
+      "nodeCount": 1,
+      "meshCount": 1,
+      "materialNames": [
+        "M_StreetPaving",
+        "M_StreetPavingDark",
+        "M_StreetZebra",
+        "M_StreetCurb",
+        "M_StreetDirtEdge",
+        "M_MetalDark"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -6.45,
+          0,
+          -3.09
+        ],
+        "max": [
+          6.45,
+          0.49,
+          3.09
+        ],
+        "size": [
+          12.9,
+          0.49,
+          6.18
+        ]
+      },
+      "roots": [
+        "SM_StreetCrossing"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 5000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_TrafficLight.glb",
+      "name": "SM_TrafficLight",
+      "label": "红绿灯",
+      "bytes": 127172,
+      "triangles": 3952,
+      "uniqueTriangles": 3952,
+      "nodeCount": 5,
+      "meshCount": 4,
+      "materialNames": [
+        "M_MetalDark",
+        "M_TrafficPole",
+        "M_TrafficCream",
+        "M_TrafficHousing",
+        "M_SignCream",
+        "M_LampGreen",
+        "M_LampRed",
+        "M_LampYellow"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -0.388,
+          0,
+          -0.34
+        ],
+        "max": [
+          0.388,
+          3.29,
+          0.47
+        ],
+        "size": [
+          0.776,
+          3.29,
+          0.81
+        ]
+      },
+      "roots": [
+        "SM_TrafficLight"
+      ],
+      "empties": [
+        "SM_TrafficLight"
+      ],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 4000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 4
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/SM_Viaduct.glb",
+      "name": "SM_Viaduct",
+      "label": "石拱高架桥",
+      "bytes": 753604,
+      "triangles": 10804,
+      "uniqueTriangles": 10804,
+      "nodeCount": 1,
+      "meshCount": 1,
+      "materialNames": [
+        "M_StoneMoss",
+        "M_Stone",
+        "M_StoneDark",
+        "M_StoneLight",
+        "M_MetalDark",
+        "M_LampWarm",
+        "M_WoodSleeper",
+        "M_MetalRail"
+      ],
+      "images": [],
+      "pendingImages": 0,
+      "textureCount": 0,
+      "hasTextures": false,
+      "bbox": {
+        "min": [
+          -28,
+          -2.61,
+          -2.56
+        ],
+        "max": [
+          28,
+          14.905,
+          2.56
+        ],
+        "size": [
+          56,
+          17.515,
+          5.12
+        ]
+      },
+      "roots": [
+        "SM_Viaduct"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": 12000,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 1
+    },
+    {
+      "file": "apps/web-prototype/public/assets/models/coastal_island.glb",
+      "name": "coastal_island",
+      "label": "海岸海岛地形",
+      "bytes": 1676340,
+      "triangles": 65000,
+      "uniqueTriangles": 65000,
+      "nodeCount": 2,
+      "meshCount": 2,
+      "materialNames": [
+        "M_Terrain_Baked",
+        "M_Collider_Terrain"
+      ],
+      "images": [
+        {
+          "name": "r02_albedo_512",
+          "mimeType": "image/jpeg",
+          "bytes": 35301,
+          "embedded": true,
+          "width": null,
+          "height": null
+        }
+      ],
+      "pendingImages": 0,
+      "textureCount": 1,
+      "hasTextures": true,
+      "bbox": {
+        "min": [
+          -110,
+          -6.0139,
+          -110
+        ],
+        "max": [
+          110,
+          21.8215,
+          110
+        ],
+        "size": [
+          220,
+          27.8354,
+          220
+        ]
+      },
+      "roots": [
+        "SM_Island_Coastal",
+        "COL_Terrain"
+      ],
+      "empties": [],
+      "mounts": {},
+      "hasDefaultCube": false,
+      "budget": null,
+      "hero": false,
+      "status": "ok",
+      "issues": [],
+      "meshNodeCount": 2,
+      "visibleTriangles": 52000,
+      "collisionTriangles": 13000
+    }
+  ],
+  "heroSummary": {
+    "models": [
+      {
+        "name": "SK_Poppy",
+        "source": "blender-standin(程序化精雕替身)",
+        "source_kind": "blender-standin",
+        "tris": 12458,
+        "tris_budget": 14000,
+        "bytes": 1411068,
+        "bbox_three": [
+          0.7792,
+          1.358,
+          0.6354
+        ],
+        "mounts": {
+          "SK_Poppy_HandsMount": [
+            0,
+            0.95,
+            0.25
+          ]
+        },
+        "materials": [
+          "M_PoppyAmber",
+          "M_PoppyCopper",
+          "M_PoppyDark",
+          "M_PoppyGlow",
+          "M_PoppyGlowWarm",
+          "M_PoppyGoggle",
+          "M_PoppyHi",
+          "M_PoppyLeather",
+          "M_PoppyMetal",
+          "M_PoppyRust",
+          "M_PoppyShell",
+          "M_PoppyTeal"
+        ]
+      },
+      {
+        "name": "SK_GoldenPuppy",
+        "source": "blender-standin(程序化精雕替身)",
+        "source_kind": "blender-standin",
+        "tris": 7492,
+        "tris_budget": 8000,
+        "bytes": 338056,
+        "bbox_three": [
+          0.3722,
+          0.6846,
+          0.779
+        ],
+        "mounts": {
+          "SK_GoldenPuppy_MouthMount": [
+            0,
+            0.48,
+            0.34
+          ],
+          "SK_GoldenPuppy_TailPivot": [
+            0,
+            0.43,
+            -0.265
+          ]
+        },
+        "materials": [
+          "M_PuppyBandanaDeep",
+          "M_PuppyBandanaRed",
+          "M_PuppyEye",
+          "M_PuppyEyeHighlight",
+          "M_PuppyFurCream",
+          "M_PuppyFurGold",
+          "M_PuppyFurGoldDeep",
+          "M_PuppyMouthDark",
+          "M_PuppyNose",
+          "M_PuppyTongue"
+        ]
+      },
+      {
+        "name": "SM_Buggy",
+        "source": "blender-standin(程序化精雕替身)",
+        "source_kind": "blender-standin",
+        "tris": 13304,
+        "tris_budget": 14000,
+        "bytes": 1594216,
+        "bbox_three": [
+          1.948,
+          1.918,
+          2.8797
+        ],
+        "mounts": {
+          "SM_Buggy_HeadlightMount": [
+            0,
+            0.772,
+            1.455
+          ]
+        },
+        "materials": [
+          "M_BuggyChrome",
+          "M_BuggyCopper",
+          "M_BuggyDark",
+          "M_BuggyGlass",
+          "M_BuggyGlow",
+          "M_BuggyMetal",
+          "M_BuggyMud",
+          "M_BuggyPaintCream",
+          "M_BuggyPaintOrange",
+          "M_BuggyRust",
+          "M_BuggySeat",
+          "M_BuggySeatTrim",
+          "M_BuggyTailLight",
+          "M_BuggyTarp",
+          "M_BuggyTire"
+        ]
+      }
+    ],
+    "seconds": 5.64,
+    "date": "2026-12-25T11:44:57+0800",
+    "blender": "4.5.3 LTS"
+  },
+  "totals": {
+    "models": 15,
+    "totalBytes": 8512912,
+    "totalMB": 8.12,
+    "totalTriangles": 153946,
+    "ok": 15,
+    "warn": 0,
+    "error": 0,
+    "warnings": 0,
+    "errors": 0,
+    "info": 1,
+    "failures": 0
+  },
+  "status": "ok",
+  "failures": [],
+  "notes": [
+    "--validate-only 模式：未重新生成任何 GLB，仅校验现有文件。",
+    "hero 清洗/减面/预算控制由 Blender 4.5.3 完成（Triangulate + Decimate Collapse，保持 UV/材质）；未安装也未依赖 gltf-transform / KTX2 / Meshopt，旧 T08 校验器 validate-glb.mjs 原样保留（KTX2/512/5k 规则不适用于路线2）。",
+    "hero 做旧贴图为脚本内生成的 512px PNG 磨损贴图（已内嵌 GLB，无外部依赖）；其余部件为多材质 PBR 槽（无贴图）。",
+    "坐标约定：Blender(x,y,z) → Three(x,z,-y)；正面/车头朝 Three +Z；原点在脚底/轮底 y=0。",
+    "Blender 步骤以 --python-exit-code 1 启动，并扫描子进程输出（仅未加日志前缀的 Traceback/异常与列首 Error:）及关键产物是否存在来判定失败。",
+    "本次 hero 模型来源：Blender 精雕替身 [SK_Poppy, SK_GoldenPuppy, SM_Buggy]。把 raw_models/<同名>.glb 放入后重跑 pnpm run assets:build 即可热替换。"
+  ]
+}

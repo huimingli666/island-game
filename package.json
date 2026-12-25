@@ -8,7 +8,8 @@
     "test": "pnpm -r test",
     "build": "pnpm --filter web-prototype build",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
-    "validate:content": "pnpm --filter @island/content validate"
+    "validate:content": "pnpm --filter @island/content validate",
+    "assets:build": "node tools/asset-pipeline/build-all-assets.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",

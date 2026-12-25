@@ -143,18 +143,22 @@ COAST = [
 # --------------------------------------------------------------------------------------------
 PATH_XZ = [
     (-48.0, 44.0), (-46.8, 36.0), (-44.5, 29.2), (-43.2, 23.4), (-41.6, 19.6),
-    (-43.4, 15.8), (-48.5, 11.8), (-55.0, 8.6), (-61.2, 5.4), (-65.8, 1.8),
-    (-68.6, -3.5), (-67.2, -10.0), (-62.0, -15.8), (-54.5, -19.5), (-46.0, -22.0),
-    (-37.5, -23.5), (-28.5, -22.0), (-20.0, -17.0), (-11.0, -11.0), (-1.5, -5.2),
-    (6.0, 1.0), (10.5, 7.5), (14.0, 10.2), (16.0, 12.0),
+    (-43.4, 15.8), (-48.5, 11.8), (-55.0, 8.6), (-61.2, 5.4), (-66.8, 7.2),
+    (-68.9, 8.2), (-70.0, 9.2), (-71.6, 10.0), (-73.2, 10.6), (-74.7, 10.1),
+    (-76.2, 9.2), (-77.2, 7.5), (-77.8, 5.6), (-77.6, 1.0), (-76.2, -1.2),
+    (-74.5, -3.3), (-72.8, -5.2), (-71.0, -6.5), (-69.0, -8.3), (-67.5, -10.0),
+    (-64.8, -12.9), (-62.0, -15.8), (-54.5, -19.5), (-46.0, -22.0), (-37.5, -23.5),
+    (-28.5, -22.0), (-20.0, -17.0), (-11.0, -11.0), (-1.5, -5.2), (6.0, 1.0),
+    (10.5, 7.5), (14.0, 10.2), (16.0, 12.0),
 ]
-PATH_H = [15.8, 15.3, 14.7, 14.0, 13.6, 12.6, 11.2, 12.0, 13.1, 14.0, 13.6, 12.2, 10.2,
-          8.2, 6.3, 4.8, 4.3, 3.9, 4.2, 4.5, 4.7, 5.2, 5.5, 5.8]
+PATH_H = [15.8, 15.3, 14.7, 14.0, 13.6, 12.8, 11.6, 12.6, 14.3, 16.0, 16.6, 17.15, 17.75, 18.35,
+          18.7, 18.9, 18.95, 19.0, 18.0, 17.35, 16.6, 15.9, 15.4, 14.7, 13.9, 12.5, 11.2, 8.8,
+          6.5, 4.9, 4.3, 3.9, 4.2, 4.5, 4.7, 5.2, 5.5, 5.8]
 BRANCH_XZ = [(10.5, 7.5), (13.4, 8.3), (16.2, 8.8), (20.5, 9.4), (24.8, 9.25), (28.0, 8.0)]
 BRANCH_H = [5.2, 5.35, 5.45, 5.55, 5.65, 5.8]
 SLIDE_XZ = [(-72.0, 6.0), (-64.8, -0.8), (-58.0, -6.0), (-51.5, -10.8), (-45.5, -14.8),
             (-40.8, -17.3), (-36.0, -20.2)]
-SLIDE_H = [17.9, 14.5, 11.8, 9.3, 7.0, 5.4, 3.7]
+SLIDE_H = [17.6, 16.3, 13.5, 10.8, 8.2, 6.4, 4.4]
 COASTER_XZ = [(28.0, 8.0), (34.0, 3.0), (40.0, 5.0), (42.0, 11.0), (39.0, 17.0),
               (32.0, 19.0), (25.0, 16.0), (21.0, 11.0), (23.0, 8.0), (28.0, 8.0)]
 COASTER_H = [5.8, 4.6, 4.9, 5.9, 7.2, 7.6, 6.9, 6.0, 5.7, 5.8]
@@ -477,7 +481,7 @@ def cliff_mask(x, z):
     # A: 西半岛北岸海崖 + 海湾西岸（沿 z 平滑过渡到海湾西南角的沙滩）
     A = smoothstep(-26.0, -42.0, z)
     # B: 西岸北段海崖（z < 34，向西南岸沙滩渐变）
-    B = smoothstep(-82.0, -94.0, x) * (1.0 - smoothstep(34.0, 54.0, z))
+    B = smoothstep(-70.0, -80.0, x) * (1.0 - smoothstep(54.0, 72.0, z))
     # C: 东侧海岬（含海湾东南角），向 z>-8 的主陆地渐变为沙滩
     C = smoothstep(36.0, 46.0, x) * smoothstep(-8.0, -24.0, z)
     # D: 陆桥/海岬南延东岸岩壁（z 到 ~22 收束，往南转为沙滩）
@@ -696,5 +700,1036 @@ def LAND_POLY_frac():
     return float((d >= 0).mean())
 
 
-if __name__ == "__main__" and not HAS_BPY:
-    _self_check_analytic()
+
+# ============================================================================================
+# 贴图烘焙脚本（由系统 Python + Pillow 执行；输入为 Blender 侧的中间场 npz）
+# ============================================================================================
+TEX_BAKE_SCRIPT = r'''
+# -*- coding: utf-8 -*-
+import sys, os, math
+import numpy as np
+from PIL import Image
+
+npz_path, tex_dir, raw_dir, tmp_dir = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+N = 2048
+D = np.load(npz_path)
+
+def upsample(a, n=N):
+    a = np.asarray(a, dtype=np.float32)
+    m = a.shape[0]
+    xi = (np.arange(n, dtype=np.float32) + 0.5) * m / n - 0.5
+    i0 = np.clip(np.floor(xi).astype(np.int32), 0, m - 2)
+    f = np.clip(xi - i0, 0, 1).astype(np.float32)
+    a0 = a[i0, :] * (1 - f)[:, None] + a[i0 + 1, :] * f[:, None]
+    out = a0[:, i0] * (1 - f)[None, :] + a0[:, i0 + 1] * f[None, :]
+    return out.astype(np.float32)
+
+def ss(a, b, t):
+    x = np.clip((np.asarray(t, dtype=np.float32) - a) / (b - a), 0.0, 1.0)
+    return x * x * (3.0 - 2.0 * x)
+
+def mix(a, b, w):
+    if np.ndim(w) == 2:
+        w = w[..., None]
+    return a * (1.0 - w) + b * w
+
+# ---------------- large-scale noise (value noise) ----------------
+_LATS = {}
+def lattice(seed):
+    if seed not in _LATS:
+        _LATS[seed] = np.random.default_rng(seed * 977 + 12345).uniform(-1, 1, (128, 128)).astype(np.float32)
+    return _LATS[seed]
+def vnoise(X, Z, freq, seed, ox=0.0, oz=0.0):
+    L = lattice(seed)
+    u = X * freq + ox + 13.1
+    v = Z * freq + oz - 7.7
+    i = np.floor(u).astype(np.int32); j = np.floor(v).astype(np.int32)
+    fu = (u - i).astype(np.float32); fv = (v - j).astype(np.float32)
+    su = fu * fu * (3 - 2 * fu); sv = fv * fv * (3 - 2 * fv)
+    i0 = i & 127; i1 = (i + 1) & 127; j0 = j & 127; j1 = (j + 1) & 127
+    a = L[j0, i0]; b = L[j0, i1]; c = L[j1, i0]; d = L[j1, i1]
+    top = a + (b - a) * su; bot = c + (d - c) * su
+    return top + (bot - top) * sv
+def fbm(X, Z, freq, seed, octs=4):
+    tot = np.zeros(X.shape, np.float32); amp = 1.0; norm = 0.0; f = freq
+    for k in range(octs):
+        tot += amp * vnoise(X, Z, f, seed, 17.3 * k + 3.1, -11.7 * k + 5.3)
+        norm += amp; amp *= 0.5; f *= 2.03
+    return tot / norm
+
+# ---------------- raw PBR tiles ----------------
+def load_tile(setname, kind, T, gray=False):
+    fn = os.path.join(raw_dir, setname, "%s_%s_2k.jpg" % (setname, kind))
+    im = Image.open(fn).convert("L" if gray else "RGB").resize((T, T), Image.LANCZOS)
+    a = np.asarray(im, dtype=np.float32) / 255.0
+    if gray:
+        a = a[:, :, None]
+    reps = N // T + 1
+    return np.tile(a, (reps, reps, 1))[:N, :N].copy()
+
+def load_ntile(setname, T):
+    fn = os.path.join(raw_dir, setname, "%s_normal_gl_2k.jpg" % setname)
+    im = Image.open(fn).convert("RGB").resize((T, T), Image.LANCZOS)
+    a = np.asarray(im, dtype=np.float32) / 255.0 * 2.0 - 1.0
+    a[:, :, 1] *= -1.0   # OpenGL(+Y 向上) -> glTF 图像方向 (+v_gltf = +z)
+    reps = N // T + 1
+    return np.tile(a, (reps, reps, 1))[:N, :N].copy()
+
+# ---------------- fields ----------------
+H = upsample(D["H"])                 # 解析高度（不含车辙微沟）
+COAST_D = upsample(D["D"])           # 到海岸线符号距离
+CLIFF = upsample(D["C"])
+PD = upsample(D["PD"]); PLAT = upsample(D["PLAT"])
+BD = upsample(D["BD"]); BLAT = upsample(D["BLAT"])
+SD = upsample(D["SD"]); CD = upsample(D["CD"])
+TAL = upsample(D["TAL"]); TLAT = upsample(D["TLAT"])
+SHORE = D["SHORE"].astype(np.uint8)
+
+g = (np.arange(N, dtype=np.float32) + 0.5) * (220.0 / N) - 110.0
+X, Z = np.meshgrid(g, g)
+dx_m = 220.0 / N
+dhdx = np.gradient(H, dx_m, axis=1)
+dhdz = np.gradient(H, dx_m, axis=0)
+slope_deg = np.degrees(np.arctan(np.hypot(dhdx, dhdz)))
+
+n1 = fbm(X, Z, 0.013, 5)          # 大尺度变化
+n2 = fbm(X, Z, 0.035, 9)          # 中尺度变化
+n3 = fbm(X, Z, 0.011, 15)
+
+# ---------------- material weights ----------------
+road_mask = 1.0 - ss(1.18, 1.66, np.minimum(PD, BD))
+dist_pb = np.minimum(PD, BD)
+shoulder = (1.0 - ss(1.62, 2.75, dist_pb))
+# 岩壁：坡度 + 海崖区 + 噪声
+rock_w = np.clip(ss(27.0, 42.0, slope_deg + 9.0 * n2) + 0.30 * ss(0.45, 0.9, CLIFF) * ss(8.0, 18.0, slope_deg)
+                 + 0.18 * ss(0.55, 0.95, CLIFF) * ss(0.15, 0.6, n2), 0.0, 1.0)
+rock_w *= (1.0 - road_mask * 0.92)
+# 沙滩：低海拔 + 沙滩海岸
+sand_w = np.clip((1.0 - ss(1.35, 2.75, H + 0.45 * n2)) * (1.0 - ss(0.32, 0.68, CLIFF)), 0.0, 1.0)
+sand_w *= (1.0 - road_mask) * (1.0 - rock_w * 0.85)
+# 泥土小路：路面 + 路肩碎石过渡
+lat_use = np.where(PD <= BD, PLAT, BLAT)
+core = 1.0 - ss(0.95, 1.35, np.abs(lat_use))          # 车辙范围（局部横向）
+core *= road_mask
+rut = np.exp(-(((np.abs(lat_use) - 0.48) / 0.21) ** 2)) * core
+dirt_w = np.clip(road_mask + 0.42 * shoulder * (1.0 - road_mask), 0.0, 1.0)
+
+# 街口铺石 / 斑马线
+re = np.sqrt((TAL / 3.9) ** 2 + (TLAT / 2.9) ** 2)
+paved_w = 1.0 - ss(0.84, 1.06, re)
+in_cross = (1.0 - ss(1.28, 1.40, np.abs(TLAT))) * (1.0 - ss(1.24, 1.36, np.abs(TAL)))
+stripe_ph = np.mod((TAL + 1.35) / 0.90, 1.0)
+stripe = ss(0.10, 0.20, stripe_ph) * (1.0 - ss(0.55, 0.65, stripe_ph))
+zebra_w = np.clip(in_cross * stripe, 0.0, 1.0) * (1.0 - ss(1.5, 3.2, np.abs(TLAT)))
+zebra_w = np.maximum(zebra_w, 0.0) * 0.92
+# 街口铺石区里减弱路面泥土
+dirt_w = dirt_w * (1.0 - 0.80 * paved_w)
+w_grass = np.clip((1.0 - sand_w) * (1.0 - rock_w) * (1.0 - dirt_w) * (1.0 - paved_w), 0.0, 1.0)
+w_sand = sand_w * (1.0 - dirt_w) * (1.0 - paved_w)
+w_rock = rock_w * (1.0 - paved_w)
+w_dirt = dirt_w * (1.0 - paved_w)
+w_paved = paved_w
+
+# ---------------- albedo composition (sRGB floats) ----------------
+grassA = load_tile("grass", "albedo", 72)
+grassB = load_tile("grass", "albedo", 148)
+dirtA = load_tile("dirt", "albedo", 40)
+dirtB = load_tile("dirt", "albedo", 84)
+rockA = load_tile("rock", "albedo", 100)
+rockB = load_tile("rock", "albedo", 160)
+sandA = load_tile("sand", "albedo", 64)
+sandB = load_tile("sand", "albedo", 124)
+stoneA = load_tile("stone", "albedo", 86)
+
+grass = mix(grassA, grassB, 0.42) * np.array([0.92, 1.06, 0.84], np.float32)
+# 草地色调变化：向阳暖绿 / 背阴冷绿 / 干草
+dry = np.clip(0.32 + 0.55 * n1 + 0.25 * n2, 0.0, 1.0)
+tint_dry = np.array([1.06, 1.00, 0.72], np.float32)
+tint_lush = np.array([0.78, 1.02, 0.74], np.float32)
+tint = mix(tint_lush, tint_dry, dry[..., None])
+grass = np.clip(grass * tint * (0.92 + 0.16 * (n3[..., None] + 0.5)), 0.0, 1.2)
+# 高海拔略偏橄榄/岩屑
+hi = ss(13.0, 22.0, H + 1.5 * n2)
+grass = mix(grass, grass * np.array([0.95, 0.92, 0.74], np.float32), hi * 0.55)
+
+sand = mix(sandA, sandB, 0.38) * np.array([1.04, 0.99, 0.92], np.float32) * (0.95 + 0.10 * n3[..., None])
+# 湿沙（靠近水线）稍暗
+wet = (1.0 - ss(0.10, 0.75, H)) * (0.75 + 0.25 * (1.0 - ss(0.1, 0.4, CLIFF)))
+sand = mix(sand, sand * np.array([0.72, 0.78, 0.80], np.float32), wet * 0.8)
+
+rock = mix(rockA, rockB, 0.40) * (0.92 + 0.14 * (n2[..., None] + 0.5)) * np.array([1.02, 1.0, 0.95], np.float32)
+# 岩壁层理：按坡度方向轻微变暗
+rock = rock * (0.86 + 0.14 * ss(30.0, 65.0, slope_deg)[..., None])
+
+dirt = mix(dirtA, dirtB, 0.35)
+dirt = dirt * np.array([1.06, 1.0, 0.92], np.float32)
+# 车辙：深色压实带 + 中间略亮草屑 + 辙边碎石亮线
+dirt = dirt * (1.0 - 0.20 * rut[..., None])
+edge_gravel = np.clip(shoulder * (1.0 - road_mask), 0.0, 1.0) * (0.35 + 0.35 * ss(0.1, 0.5, n2))
+dirt = mix(dirt, mix(rockB, sandB, 0.35) * 0.95, edge_gravel[..., None] * 0.75)
+# 路面与草地的斑驳过渡（草根挤入）
+grass_in_road = road_mask * (0.10 + 0.15 * np.clip(n2 * 1.4 + 0.2, 0.0, 1.0))
+dirt = mix(dirt, grass * np.array([0.95, 0.95, 0.72], np.float32), grass_in_road[..., None] * 0.5)
+
+paved = stoneA * np.array([1.10, 1.08, 1.02], np.float32) * (0.94 + 0.12 * n2[..., None])
+# 斑马线：浅色磨旧白漆（保留石面纹理）
+zebra_col = mix(paved, np.array([0.93, 0.90, 0.82], np.float32), 0.72) * (0.9 + 0.12 * n1[..., None])
+paved = mix(paved, zebra_col, zebra_w)
+
+col = grass.copy()
+col = mix(col, sand, w_sand)
+col = mix(col, rock, w_rock)
+col = mix(col, dirt, w_dirt)
+col = mix(col, paved, w_paved)
+
+# 水下海床（沙 → 深色礁石 → 冷青蓝）
+uw_sand = mix(sandA, sandB, 0.3) * np.array([0.80, 0.86, 0.84], np.float32)
+uw_rock = mix(rockA, rockB, 0.3) * np.array([0.55, 0.74, 0.78], np.float32)
+deep = ss(0.3, 4.5, -H)
+seabed = mix(uw_sand, uw_rock, np.clip(deep * 1.1, 0.0, 1.0)) * (1.0 - 0.35 * deep[..., None])
+uw = ss(0.06, -0.35, H)
+col = mix(col, seabed, uw)
+
+col = np.clip(col, 0.0, 1.0)
+img = Image.fromarray((col * 255.0 + 0.5).astype(np.uint8), "RGB")
+img.save(os.path.join(tex_dir, "terrain_baked_albedo.jpg"), quality=86, optimize=True, subsampling=1)
+img.resize((512, 512), Image.LANCZOS).save(os.path.join(tmp_dir, "r02_albedo_512.jpg"), quality=84, optimize=True)
+
+# ---------------- roughness ----------------
+r_grass = mix(load_tile("grass", "rough", 72, True), load_tile("grass", "rough", 148, True), 0.42)
+r_sand = mix(load_tile("sand", "rough", 64, True), load_tile("sand", "rough", 124, True), 0.38)
+r_rock = mix(load_tile("rock", "rough", 100, True), load_tile("rock", "rough", 160, True), 0.40)
+r_dirt = mix(load_tile("dirt", "rough", 40, True), load_tile("dirt", "rough", 84, True), 0.35)
+r_stone = load_tile("stone", "rough", 86, True)
+rough = (r_grass * w_grass[..., None] + r_sand * w_sand[..., None] + r_rock * w_rock[..., None]
+         + r_dirt * w_dirt[..., None] + r_stone * w_paved[..., None])
+rough = rough - 0.10 * rut[..., None] + 0.10 * zebra_w[..., None] + 0.25 * uw[..., None] * 0.2
+rough = np.clip(rough, 0.25, 1.0)
+Image.fromarray((rough[:, :, 0] * 255.0 + 0.5).astype(np.uint8), "L").save(
+    os.path.join(tex_dir, "terrain_baked_rough.jpg"), quality=82, optimize=True)
+
+# ---------------- normal (tangent space; +X=+u(+x), +Y=+v(+z), glTF/OpenGL) ----------------
+n_grass = load_ntile("grass", 72)
+n_rock = load_ntile("rock", 100)
+n_dirt = load_ntile("dirt", 40)
+n_sand = load_ntile("sand", 64)
+n_stone = load_ntile("stone", 86)
+d_x = n_grass[:, :, 0] * w_grass + n_sand[:, :, 0] * w_sand + n_rock[:, :, 0] * w_rock + n_dirt[:, :, 0] * (w_dirt + w_paved) + n_stone[:, :, 0] * w_paved * 0.0
+d_y = n_grass[:, :, 1] * w_grass + n_sand[:, :, 1] * w_sand + n_rock[:, :, 1] * w_rock + n_dirt[:, :, 1] * (w_dirt + w_paved) + n_stone[:, :, 1] * w_paved * 0.0
+K = 1.5
+nx = -dhdx * K + d_x * 0.85
+ny = -dhdz * K + d_y * 0.85
+nz = np.ones_like(nx)
+ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+nrm = np.stack([nx / ln, ny / ln, nz / ln], axis=-1) * 0.5 + 0.5
+Image.fromarray((nrm * 255.0 + 0.5).astype(np.uint8), "RGB").save(
+    os.path.join(tex_dir, "terrain_baked_normal.jpg"), quality=88, optimize=True, subsampling=1)
+
+# ---------------- shore_height.png (512, 单通道灰度) ----------------
+Image.fromarray(SHORE, "L").save(os.path.join(tex_dir, "shore_height.png"), optimize=True)
+print("[tex] albedo %d bytes, shore %dx%d" % (
+    os.path.getsize(os.path.join(tex_dir, "terrain_baked_albedo.jpg")), SHORE.shape[1], SHORE.shape[0]))
+'''
+
+# ============================================================================================
+# Blender 4.5.3 LTS 构建流水线（仅在 --background --python 下执行）
+# ============================================================================================
+def log(*a):
+    print("[R02]", *a, flush=True)
+
+
+def _mesh_from_grid(name, xs, zs, Hgrid):
+    """由规则高度网格 (len(zs), len(xs)) 生成三角化前的四边面网格（Blender 坐标 (x, -z, y)）。"""
+    nx, nz = len(xs), len(zs)
+    Xg, Zg = np.meshgrid(xs, zs)
+    verts = np.stack([Xg.ravel(), -Zg.ravel(), Hgrid.ravel()], axis=1).astype(np.float32)
+    I, J = np.meshgrid(np.arange(nx - 1), np.arange(nz - 1))
+    v00 = (J * nx + I).ravel()
+    v01 = ((J + 1) * nx + I).ravel()
+    v11 = ((J + 1) * nx + I + 1).ravel()
+    v10 = (J * nx + I + 1).ravel()
+    quads = np.stack([v00, v01, v11, v10], axis=1).astype(np.int32)  # 法线朝上 (+Blender Z)
+
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(verts))
+    me.vertices.foreach_set("co", verts.ravel())
+    me.loops.add(quads.size)
+    me.loops.foreach_set("vertex_index", quads.ravel())
+    me.polygons.add(len(quads))
+    me.polygons.foreach_set("loop_start", np.arange(0, quads.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("loop_total", np.full(len(quads), 4, dtype=np.int32))
+    me.update(calc_edges=True)
+
+    # UV：Blender 侧 v_blender = 1 - (z+110)/220（导出时 Blender glTF 导出器翻转为
+    # v_gltf = (z+110)/220，与贴图 row0 = z(-110) 一致）
+    li = quads.ravel()
+    ii = li % nx
+    jj = li // nx
+    u = (xs[ii] + HALF) / WORLD
+    v = 1.0 - (zs[jj] + HALF) / WORLD
+    uvs = np.stack([u, v], axis=1).astype(np.float32)
+    uvl = me.uv_layers.new(name="UVMap")
+    uvl.data.foreach_set("uv", uvs.ravel())
+    me.update()
+    return me
+
+
+def _mesh_tris(me):
+    me.calc_loop_triangles()
+    nv = len(me.vertices)
+    co = np.empty(nv * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3).astype(np.float64)
+    lt = np.empty(len(me.loop_triangles) * 3, dtype=np.int32)
+    me.loop_triangles.foreach_get("vertices", lt)
+    tris = lt.reshape(-1, 3)
+    return co, tris
+
+
+def _build_visible_object():
+    """生成 320×320 雕刻网格 → Decimate → SM_Island_Coastal（35k–60k tris，目标 ~52k）。"""
+    xs = np.linspace(-HALF, HALF, N_BASE + 1)
+    X, Z = np.meshgrid(xs, xs)
+    Hg = final_height(X, Z)
+    ratio = float(TARGET_SM_TRIS) / (2.0 * N_BASE * N_BASE)
+    me = None
+    ob = None
+    nt = 0
+    for attempt in range(5):
+        if ob is not None:
+            bpy.data.objects.remove(ob, do_unlink=True)
+            bpy.data.meshes.remove(me)
+        me = _mesh_from_grid("SM_Island_Coastal", xs, xs, Hg)
+        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+        ob = bpy.data.objects.new("SM_Island_Coastal", me)
+        bpy.context.scene.collection.objects.link(ob)
+        bpy.context.view_layer.objects.active = ob
+        ob.select_set(True)
+        mod = ob.modifiers.new("Decimate_Coastal", "DECIMATE")
+        mod.decimate_type = "COLLAPSE"
+        mod.ratio = max(0.01, min(0.98, ratio))
+        mod.use_collapse_triangulate = True
+        with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob],
+                                       selected_editable_objects=[ob]):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        me = ob.data
+        nt = len(me.polygons)
+        log("Decimate attempt %d ratio=%.4f -> %d tris" % (attempt + 1, ratio, nt))
+        if 48000 <= nt <= 56000:
+            break
+        ratio *= float(TARGET_SM_TRIS) / nt * 0.998
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+    me.update()
+    if not (48000 <= nt <= 56000):
+        log("WARN: SM tri count outside 48k-56k:", nt)
+    return ob, me
+
+
+def _build_collider_object(visible_bvh):
+    """COL_Terrain：在 78×78 网格（12,168 tris）上对可见地表 BVH 采样，贴合最终地表。"""
+    xs = np.linspace(-HALF, HALF, N_COLLIDER + 1)
+    X, Z = np.meshgrid(xs, xs)
+    Hc = _sample_grid_y(visible_bvh, X, Z)
+    me = _mesh_from_grid("COL_Terrain", xs, xs, Hc)
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+    ob = bpy.data.objects.new("COL_Terrain", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob["collider"] = True
+    ob["terrain_collider"] = "trimesh"
+    mat = bpy.data.materials.new("M_Collider_Terrain")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf is not None:
+        bsdf.inputs["Base Color"].default_value = (0.35, 0.42, 0.28, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.9
+    me.materials.append(mat)
+    return ob, me
+
+
+def _build_collider_from_visible(me_sm, target_tris=13000):
+    """COL_Terrain：对最终可见地形（已含桥台修形）做自适应 Decimate 到 ~13k tris（8k–15k）。
+    相比均匀低分辨率栅格，Curvature-adaptive 简化能更好地贴合海崖/台地等陡变区域。"""
+    n_sm = len(me_sm.polygons)
+    ratio = float(target_tris) / n_sm
+    ob = None
+    me = None
+    nt = 0
+    for attempt in range(5):
+        if ob is not None:
+            bpy.data.objects.remove(ob, do_unlink=True)
+            bpy.data.meshes.remove(me)
+        me = me_sm.copy()
+        me.name = "COL_Terrain"
+        me.materials.clear()
+        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+        while len(me.color_attributes):
+            me.color_attributes.remove(me.color_attributes[0])
+        ob = bpy.data.objects.new("COL_Terrain", me)
+        bpy.context.scene.collection.objects.link(ob)
+        mod = ob.modifiers.new("Decimate_Collider", "DECIMATE")
+        mod.decimate_type = "COLLAPSE"
+        mod.ratio = max(0.05, min(0.95, ratio))
+        mod.use_collapse_triangulate = True
+        with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob],
+                                       selected_editable_objects=[ob]):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        me = ob.data
+        nt = len(me.polygons)
+        log("Collider decimate attempt %d ratio=%.4f -> %d tris" % (attempt + 1, ratio, nt))
+        if 9000 <= nt <= 14800:
+            break
+        ratio *= float(target_tris) / nt * 0.998
+    ob["collider"] = True
+    ob["terrain_collider"] = "trimesh"
+    mat = bpy.data.materials.new("M_Collider_Terrain")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf is not None:
+        bsdf.inputs["Base Color"].default_value = (0.35, 0.42, 0.28, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.9
+    me.materials.append(mat)
+    return ob, me
+
+
+def _sample_grid_y(bvh, X, Z):
+    """对每个 (x, z) 从上方垂直射线取可见地表高度（Blender 坐标）。"""
+    out = np.empty(X.shape, dtype=np.float64)
+    origin_xy = np.stack([X.ravel(), -Z.ravel()], axis=1)
+    bvh_ray = bvh.ray_cast
+    down = Vector((0.0, 0.0, -1.0))
+    for k in range(origin_xy.shape[0]):
+        hit = bvh_ray(Vector((float(origin_xy[k, 0]), float(origin_xy[k, 1]), 70.0)), down)
+        out.ravel()[k] = hit[0].z if hit[0] is not None else SEA_Y
+    return out
+
+
+def _bvh_object(me):
+    co, tris = _mesh_tris(me)
+    bvh = BVHTree.FromPolygons([tuple(v) for v in co], [tuple(int(i) for i in t) for t in tris])
+    return bvh, co, tris
+
+
+def _enforce_buttress(me, bvh, targets=((ABUT_W_XZ[0], ABUT_W_XZ[1], VIADUCT_DECK_Y),
+                                       (ABUT_E_XZ[0], ABUT_E_XZ[1], VIADUCT_DECK_Y)),
+                     radius=6.0):
+    """桥台陆基修形：Decimate 会让海崖处的可见地表略低于解析值；这里把桥台锚点处的
+    可见地表平滑抬/降到桥面高度 12.0m（只作用于陆地顶点，不改海岸线），并重建 BVH。"""
+    down = Vector((0.0, 0.0, -1.0))
+    co, tris = _mesh_tris(me)
+    for (ax, az, ty) in targets:
+        for _ in range(3):
+            hit = bvh.ray_cast(Vector((ax, -az, 60.0)), down)
+            cur = float(hit[0].z) if hit[0] is not None else ty
+            delta = ty - cur
+            if abs(delta) < 0.015:
+                break
+            r = np.hypot(co[:, 0] - ax, co[:, 1] - (-az))
+            w = (1.0 - smoothstep(1.6, radius, r)) * smoothstep(0.4, 1.5, co[:, 2])
+            co[:, 2] += delta * w
+            me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+            me.update()
+            bvh = BVHTree.FromPolygons([tuple(v) for v in co], [tuple(int(i) for i in t) for t in tris])
+        log("buttress (%s,%s): ground y %.3f -> %.3f" % (ax, az, cur, cur + delta))
+    return bvh, co
+
+
+def _make_sampler(bvh):
+    cache = {}
+    down = Vector((0.0, 0.0, -1.0))
+
+    def sample(x, z):
+        key = (round(float(x), 3), round(float(z), 3))
+        if key in cache:
+            return cache[key]
+        hit = bvh.ray_cast(Vector((float(x), float(-z), 60.0)), down)
+        y = float(hit[0].z) if hit[0] is not None else float(SEA_Y)
+        cache[key] = y
+        return y
+
+    return sample
+
+
+def _vertex_colors(x, z, h, sample):
+    """顶点色（草绿 / 岩石 / 沙 / 泥 / 铺石）——线性空间，作为 glb 回退与层次。"""
+    n = len(x)
+    d = poly_sdf(x, z)
+    c = cliff_mask(x, z)
+    eps = 0.7
+    gx = (base_height(x + eps, z) - base_height(x - eps, z)) / (2 * eps)
+    gz = (base_height(x, z + eps) - base_height(x, z - eps)) / (2 * eps)
+    slope = np.degrees(np.arctan(np.hypot(gx, gz)))
+    n2 = fbm(x, z, 0.035, 4, 9)
+    dist, lat = path_geometry(x, z)
+    road = 1.0 - smoothstep(1.15, 1.65, dist)
+    shoulder = 1.0 - smoothstep(1.6, 2.7, dist)
+    rock_w = np.clip(smoothstep(27.0, 42.0, slope + 9.0 * n2) + 0.30 * smoothstep(0.45, 0.9, c) * smoothstep(8.0, 18.0, slope), 0, 1)
+    rock_w = rock_w * (1.0 - 0.92 * road)
+    sand_w = np.clip((1.0 - smoothstep(1.35, 2.75, h)) * (1.0 - smoothstep(0.32, 0.68, c)), 0, 1)
+    sand_w = sand_w * (1.0 - road) * (1.0 - 0.85 * rock_w)
+    dirt_w = np.clip(road + 0.42 * shoulder * (1.0 - road), 0, 1)
+    along, tlat = traffic_coords(x, z)
+    re = np.sqrt((along / 3.9) ** 2 + (tlat / 2.9) ** 2)
+    paved_w = 1.0 - smoothstep(0.84, 1.06, re)
+    dirt_w = dirt_w * (1.0 - 0.8 * paved_w)
+
+    col = np.zeros((n, 3))
+    col[:] = (0.60, 0.86, 0.44)      # 草绿
+    def _mix(col, rgb, w):
+        w = np.clip(w, 0.0, 1.0)[:, None]
+        return col * (1.0 - w) + np.asarray(rgb)[None, :] * w
+    col = _mix(col, (1.00, 0.94, 0.82), sand_w)                  # 沙
+    col = _mix(col, (0.93, 0.90, 0.86), rock_w * (1.0 - sand_w))  # 岩石
+    col = _mix(col, (0.95, 0.84, 0.68), dirt_w * (1.0 - rock_w * 0.6))  # 泥土
+    col = _mix(col, (0.90, 0.90, 0.86), paved_w)                 # 铺石
+    under = smoothstep(0.0, -1.2, h)
+    col = _mix(col, (0.35, 0.55, 0.60), under * 0.8)             # 海床
+    return col
+
+
+def _assign_vertex_colors(me, co_bl, sample):
+    """co_bl: Blender 顶点坐标 (x, -z, y)。"""
+    x = co_bl[:, 0]
+    z = -co_bl[:, 1]
+    h = co_bl[:, 2]
+    rgb = _vertex_colors(x, z, h, sample)
+    rgba = np.c_[np.clip(rgb, 0, 1), np.ones(len(rgb))]
+    col = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
+    col.data.foreach_set("color", rgba.ravel().astype(np.float32))
+    try:
+        me.color_attributes.active_color = col
+        me.color_attributes.render_color_index = 0
+    except Exception as ex:  # noqa
+        log("color attr active warn:", ex)
+    me.update()
+
+
+def _prep_material_base():
+    mat = bpy.data.materials.get("M_Terrain_Baked")
+    if mat is None:
+        mat = bpy.data.materials.new("M_Terrain_Baked")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (420, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (60, 0)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.86
+    bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat, nt, bsdf
+
+
+def _add_tex_node(nt, image, loc, vector=None):
+    node = nt.nodes.new("ShaderNodeTexImage")
+    node.image = image
+    node.location = loc
+    node.interpolation = "Linear"
+    return node
+
+
+def _load_image(path, colorspace):
+    img = bpy.data.images.load(path, check_existing=False)
+    try:
+        img.colorspace_settings.name = colorspace
+    except Exception as ex:  # noqa
+        log("colorspace warn:", ex)
+    return img
+
+
+def _glb_inspect(path):
+    data = open(path, "rb").read()
+    magic, ver, total = struct.unpack("<III", data[:12])
+    jl, jt = struct.unpack("<II", data[12:20])
+    js = json.loads(data[20:20 + jl].decode("utf-8"))
+    bin_len = struct.unpack("<I", data[20 + jl:20 + jl + 4])[0]
+    binc = data[20 + jl + 8:20 + jl + 8 + bin_len]
+    acc = js["accessors"]
+    info = {"nodes": [], "tris": {}, "attrs": {}, "materials": [m.get("name") for m in js.get("materials", [])],
+            "images": len(js.get("images", [])), "size": len(data)}
+    for nd in js["nodes"]:
+        nm = nd.get("name", "?")
+        info["nodes"].append(nm)
+        if "mesh" in nd:
+            mesh = js["meshes"][nd["mesh"]]
+            tris = 0
+            attrs = set()
+            mn = [1e9, 1e9, 1e9]
+            mx = [-1e9, -1e9, -1e9]
+            for pr in mesh["primitives"]:
+                attrs |= set(pr["attributes"].keys())
+                if "indices" in pr:
+                    tris += acc[pr["indices"]]["count"] // 3
+                else:
+                    tris += acc[pr["attributes"]["POSITION"]]["count"] // 3
+                a = acc[pr["attributes"]["POSITION"]]
+                for k in range(3):
+                    if "min" in a:
+                        mn[k] = min(mn[k], a["min"][k]); mx[k] = max(mx[k], a["max"][k])
+            info["tris"][nm] = tris
+            info["attrs"][nm] = sorted(attrs)
+            info["bbox_" + nm] = [mn, mx]
+    info["extras_collider"] = [nd.get("extras") for nd in js["nodes"] if nd.get("name") == "COL_Terrain"]
+    return info
+
+
+# --------------------------------------------------------------------------------------------
+# 锚点生成
+# --------------------------------------------------------------------------------------------
+GATHER_DEFS = [
+    ("gather_apple_roadside", "apple", (-44.4, 39.8), "草坡小路旁的青苹果"),
+    ("gather_flower_viewpoint", "flower", (-36.2, 31.4), "观景草坡上的小野花"),
+    ("gather_water_cottage", "water", (12.2, 14.2), "小屋门廊旁的清凉泉水"),
+    ("gather_apple_station", "apple", (30.6, 11.0), "过山车站台边的苹果"),
+    ("gather_shell_beach", "shell", (22.0, -23.2), "海湾暖沙滩上的贝壳"),
+    ("gather_flower_slide_meadow", "flower", (-42.5, -19.6), "滑草终点草甸的野花"),
+]
+
+
+def _generate_trees(sample, slope_fn):
+    rng = np.random.default_rng(SEED + 101)
+    zones = [
+        (-46, -25, 19, 47, 60),     # 前景草坡
+        (-90, -55, -36, 16, 60),    # 西侧山脊 / 草坡
+        (3, 28, 15, 36, 30),        # 小屋周边
+        (-12, 44, -19, -9, 30),     # 海湾南岸草甸
+        (55, 75, -46, -33, 20),     # 海岬内侧
+        (16, 50, 0, 25, 30),        # 过山车坡侧
+        (-68, -48, -12, 6, 24),     # 滑草坡两侧
+        (-84, -56, 35, 70, 24),     # 西南草坡
+    ]
+    fixed = [SPAWN_POPPY, SPAWN_PUPPY, CAMERA_XZ, BUGGY_XZ, COTTAGE_XZ, TRAFFIC_XZ,
+             COASTER_STATION_XZ, LIGHTHOUSE_XZ, ABUT_W_XZ, ABUT_E_XZ, SLIDE_START_XZ] + [g[2] for g in GATHER_DEFS]
+    accepted = []
+    per_zone = [4, 5, 4, 2, 2, 4, 2, 3]
+    target = 26
+    for zone, (x0, x1, z0, z1, cap) in enumerate(zones):
+        want = per_zone[zone]
+        tries = 0
+        got = 0
+        while got < want and tries < 8000:
+            tries += 1
+            x = rng.uniform(x0, x1)
+            z = rng.uniform(z0, z1)
+            h = sample(x, z)
+            if h is None or h < 1.4:
+                continue
+            d, _ = dist_polyline(np.array([x]), np.array([z]), PATH_DENSE)
+            if d[0] < 3.3:
+                continue
+            d, _ = dist_polyline(np.array([x]), np.array([z]), BRANCH_DENSE)
+            if d[0] < 2.8:
+                continue
+            d, _ = dist_polyline(np.array([x]), np.array([z]), SLIDE_DENSE)
+            if d[0] < 3.0:
+                continue
+            d, _ = dist_polyline(np.array([x]), np.array([z]), COASTER_DENSE, closed=True)
+            if d[0] < 3.8:
+                continue
+            sl = slope_fn(x, z)
+            if sl > 25.0:
+                continue
+            ok = True
+            for (fx, fz) in fixed:
+                if math.hypot(x - fx, z - fz) < 3.2:
+                    ok = False
+                    break
+            if not ok:
+                continue
+            for t in accepted:
+                if math.hypot(x - t["position"][0], z - t["position"][2]) < 5.0:
+                    ok = False
+                    break
+            if not ok:
+                continue
+            accepted.append({"position": [round(x, 2), round(h, 2), round(z, 2)],
+                             "scale": round(float(rng.uniform(0.82, 1.28)), 2),
+                             "yaw": round(float(rng.uniform(-math.pi, math.pi)), 3)})
+            got += 1
+        if len(accepted) >= target:
+            break
+    return accepted[:target]
+
+
+def _resample_polyline(pts, step):
+    pts = np.asarray(pts, dtype=np.float64)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s = np.r_[0.0, np.cumsum(seg)]
+    total = s[-1]
+    n = max(2, int(round(total / step)) + 1)
+    ss_ = np.linspace(0.0, total, n)
+    x = np.interp(ss_, s, pts[:, 0])
+    z = np.interp(ss_, s, pts[:, 1])
+    return np.stack([x, z], axis=1)
+
+
+def _pick_even(pts, n):
+    pts = np.asarray(pts, dtype=np.float64)
+    idx = np.round(np.linspace(0, len(pts) - 1, n)).astype(int)
+    return pts[idx]
+
+
+def build_anchors(sample, slope_fn):
+    def P3(x, z, dy=0.0):
+        y = sample(x, z)
+        return [round(float(x), 3), round(float(y + dy), 3), round(float(z), 3)]
+
+    def dir_yaw(fx, fz, tx, tz):
+        return round(math.atan2(tx - fx, tz - fz), 3)
+
+    # 相机越肩：Poppy 右后上方，朝东北海湾 / 石桥 / 灯塔
+    cam_y = sample(*CAMERA_XZ) + 2.2
+    cam_t = sample(*CAMERA_TARGET_XZ) + 1.15
+
+    path_pts = [[round(float(x), 3), round(float(sample(x, z)), 3), round(float(z), 3)]
+                for (x, z) in _resample_polyline(PATH_DENSE, 2.6)]
+    branch_pts = [[round(float(x), 3), round(float(sample(x, z)), 3), round(float(z), 3)]
+                  for (x, z) in _resample_polyline(BRANCH_DENSE, 2.0)]
+    slide_pts = [[round(float(x), 3), round(float(sample(x, z)), 3), round(float(z), 3)]
+                 for (x, z) in _pick_even(SLIDE_DENSE, 8)]
+    coaster_pts = [P3(x, z) for (x, z) in COASTER_XZ]
+    train_pts = [[round(float(x), 3), TRAIN_RAIL_Y, -42.0] for x in np.arange(TRAIN_X0, TRAIN_X1 + 0.01, 2.0)]
+    gather = []
+    for (gid, kind, (x, z), label) in GATHER_DEFS:
+        gather.append({"id": gid, "kind": kind, "position": P3(x, z), "label": label})
+    trees = _generate_trees(sample, slope_fn)
+
+    aw = sample(*ABUT_W_XZ)
+    ae = sample(*ABUT_E_XZ)
+    anchors = {
+        "version": 1,
+        "name": "coastal_island",
+        "coordinate_system": "three.js-Y-up-meters",
+        "water_y": 0.0,
+        "land_fraction": round(LAND_POLY_frac(), 4),
+        "shore_bounds": {"minX": -110, "maxX": 110, "minZ": -110, "maxZ": 110, "minY": -6, "maxY": 26},
+        "shore_height": {"url": "assets/textures/shore_height.png", "width": 512, "height": 512,
+                         "minX": -110, "maxX": 110, "minZ": -110, "maxZ": 110, "minY": -6, "maxY": 26,
+                         "row0": "minZ", "col0": "minX", "encoding": "y=-6+(v/255)*32",
+                         "note": "row r -> z = -110 + (r+0.5)/512*220, col c -> x = -110 + (c+0.5)/512*220; 由最终可见网格 BVH 采样"},
+        "terrain_textures": {
+            "albedo": "assets/textures/terrain_baked_albedo.jpg",
+            "normal": "assets/textures/terrain_baked_normal.jpg",
+            "roughness": "assets/textures/terrain_baked_rough.jpg",
+            "size": 2048,
+            "uv_convention": "glTF/Three.js(flipY=false): u=(x+110)/220, v=(z+110)/220; row0=z-110(北), col0=x-110(西)",
+            "normal_convention": "tangent-space, +X=+u(+x), +Y=+v(+z), glTF/OpenGL; strength ~1.0",
+        },
+        "bay": {"center": [20.0, 0.0, -42.0], "water_bounds": {"minX": -6.0, "maxX": 46.0, "minZ": -58.0, "maxZ": -27.0},
+                "mouth": "north (z < -58) open to sea", "bridge_z": -42.0, "note": "湾底 z≈-42 水深约 -6m；南岸 z≈-27..-18 为暖沙滩/浅岸草甸"},
+        "spawn_poppy": P3(*SPAWN_POPPY),
+        "spawn_poppy_yaw": round(math.atan2(20.0 - SPAWN_POPPY[0], -42.0 - SPAWN_POPPY[1]), 3),
+        "spawn_puppy": P3(*SPAWN_PUPPY),
+        "spawn_puppy_yaw": round(math.atan2(20.0 - SPAWN_PUPPY[0], -42.0 - SPAWN_PUPPY[1]) + 0.18, 3),
+        "buggy_park": P3(*BUGGY_XZ),
+        "buggy_yaw": 2.75,
+        "cottage_pos": P3(*COTTAGE_XZ),
+        "cottage_yaw": -1.2,
+        "traffic_crossing": P3(*TRAFFIC_XZ),
+        "traffic_yaw": round(math.atan2(14.0 - 6.0, 10.2 - 1.0), 3),
+        "slide_start": P3(*SLIDE_START_XZ),
+        "slide_yaw": dir_yaw(SLIDE_XZ[0][0], SLIDE_XZ[0][1], SLIDE_XZ[1][0], SLIDE_XZ[1][1]),
+        "slide_path_points": slide_pts,
+        "coaster_station": P3(*COASTER_STATION_XZ),
+        "coaster_station_yaw": round(math.atan2(34.0 - 23.0, 3.0 - 8.0), 3),
+        "coaster_curve_points": coaster_pts,
+        "viaduct_pos": [20.0, 0.0, -42.0],
+        "viaduct_start": [ABUT_W_XZ[0], VIADUCT_DECK_Y, -42.0],
+        "viaduct_end": [ABUT_E_XZ[0], VIADUCT_DECK_Y, -42.0],
+        "viaduct_start_ground": [ABUT_W_XZ[0], round(aw, 3), -42.0],
+        "viaduct_end_ground": [ABUT_E_XZ[0], round(ae, 3), -42.0],
+        "viaduct_deck_y": VIADUCT_DECK_Y,
+        "train_curve_points": train_pts,
+        "train_rail_y": TRAIN_RAIL_Y,
+        "lighthouse_pos": P3(*LIGHTHOUSE_XZ),
+        "lighthouse_yaw": -0.75,
+        "gather_points": gather,
+        "tree_scatter_points": trees,
+        "camera_hero": {
+            "position": [CAMERA_XZ[0], round(cam_y, 3), CAMERA_XZ[1]],
+            "target": [CAMERA_TARGET_XZ[0], round(cam_t, 3), CAMERA_TARGET_XZ[1]],
+            "up": [0, 1, 0],
+            "fov": 54,
+            "near": 0.1,
+            "far": 2600,
+            "note": "越肩明信片机位：镜头在 Poppy 右后上方（约地表+2.2m），朝东北海湾/跨海石桥/白灯塔",
+        },
+        "path_points": path_pts,
+        "path_branch_points": branch_pts,
+        "path_half_width": 1.35,
+        "notes": {
+            "slide_path": "滑草道起点保持 (-72,6,17.6)，终点由 (-30,-22) 改为 (-36,-20.2) 避开土路；土路在 (-61,5)→(-67,7)→(-70,9)→(-73,10.6)→(-76,9)→(-78,6)→(-78,1)→(-75,-3)→(-71,-6.5)→(-67.5,-10)→(-62,-16) 绕滑草山丘西/北侧一圈（沿坡面缓升到 19m），与滑草道全程保持 ≥3.2m 间距（原建议 (-65,1) 与滑草道近乎重合，故微调；沿线控制点加密到 1.5–2.7m 以保证坡度平滑）",
+            "coaster_curve_points": "10 点闭环（首尾均为站台 (28,8)），y 为地表高，高度约 4.6–7.6m 缓坡",
+            "viaduct": "桥长 56m 沿 +X：世界 x∈[-8,48]（R03 模块原点 viaduct_pos=[20,0,-42]，局部 x∈[-28,28]）",
+            "land_polygon": "有机海岸线（约 60 控制点加密 + 固定种子有机摆动）；总陆地占比见 land_fraction",
+            "tree_scatter_points": "已避开水面 / 土路 / 滑草道 / 过山车环线 / 建筑与采集点，贴地 y 由可见网格采样",
+        },
+    }
+    return anchors
+
+
+def _anchor_selfcheck(anchors, sample):
+    """校验全部锚点 y 与可见地形采样误差 < 5cm；并检查是否落在陆地。"""
+    rows = []
+    worst = 0.0
+    def chk(name, p, need_land=True, tol=0.05):
+        nonlocal worst
+        x, y, z = p
+        if isinstance(y, list):
+            return
+        y2 = sample(x, z)
+        err = abs(y - y2)
+        worst = max(worst, err)
+        land = y > 0.0
+        rows.append((name, x, y, z, err, land, need_land))
+    chk("spawn_poppy", anchors["spawn_poppy"]); chk("spawn_puppy", anchors["spawn_puppy"])
+    chk("buggy_park", anchors["buggy_park"]); chk("cottage_pos", anchors["cottage_pos"])
+    chk("traffic_crossing", anchors["traffic_crossing"]); chk("slide_start", anchors["slide_start"])
+    chk("coaster_station", anchors["coaster_station"]); chk("lighthouse_pos", anchors["lighthouse_pos"])
+    chk("viaduct_start_ground", anchors["viaduct_start_ground"]); chk("viaduct_end_ground", anchors["viaduct_end_ground"])
+    chk("camera_hero.position", [anchors["camera_hero"]["position"][0], round(anchors["camera_hero"]["position"][1] - 2.2, 3), anchors["camera_hero"]["position"][2]])
+    for i, p in enumerate(anchors["slide_path_points"]):
+        chk("slide_path[%d]" % i, p)
+    for i, p in enumerate(anchors["coaster_curve_points"]):
+        chk("coaster_curve[%d]" % i, p)
+    for i, p in enumerate(anchors["path_points"]):
+        chk("path[%d]" % i, p)
+    for i, p in enumerate(anchors["path_branch_points"]):
+        chk("branch[%d]" % i, p)
+    for g in anchors["gather_points"]:
+        chk(g["id"], g["position"])
+    for i, t in enumerate(anchors["tree_scatter_points"]):
+        chk("tree[%d]" % i, t["position"])
+    return rows, worst
+
+
+def _upsample2d(a, n):
+    a = np.asarray(a, dtype=np.float64)
+    m = a.shape[0]
+    xi = (np.arange(n, dtype=np.float64) + 0.5) * m / n - 0.5
+    i0 = np.clip(np.floor(xi).astype(np.int64), 0, m - 2)
+    f = np.clip(xi - i0, 0.0, 1.0)
+    a0 = a[i0, :] * (1 - f)[:, None] + a[i0 + 1, :] * f[:, None]
+    return a0[:, i0] * (1 - f)[None, :] + a0[:, i0 + 1] * f[None, :]
+
+
+def main_blender():
+    t_start = time.time()
+    log("Blender", bpy.app.version_string, "| root:", ROOT)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    for d in (TEX_DIR, os.path.dirname(PATH_GLB), os.path.dirname(PATH_BLEND),
+              os.path.dirname(PATH_ANCHORS_A), os.path.dirname(PATH_ANCHORS_B)):
+        os.makedirs(d, exist_ok=True)
+    tmp_dir = tempfile.mkdtemp(prefix="r02_")
+
+    # ---------- 1. 可见地形 SM_Island_Coastal ----------
+    ob_sm, me_sm = _build_visible_object()
+    bvh, co_bl, tris_sm = _bvh_object(me_sm)
+    bvh, co_bl = _enforce_buttress(me_sm, bvh)
+    n_sm = len(tris_sm)
+    log("SM_Island_Coastal: %d tris, %d verts, bbox y[%.2f..%.2f]" % (
+        n_sm, len(me_sm.vertices), co_bl[:, 2].min(), co_bl[:, 2].max()))
+    sample = _make_sampler(bvh)
+
+    def slope_fn(x, z, e=1.0):
+        return float(math.degrees(math.atan(math.hypot(
+            (sample(x + e, z) - sample(x - e, z)) / (2 * e),
+            (sample(x, z + e) - sample(x, z - e)) / (2 * e)))))
+
+    # ---------- 2. 锚点 ----------
+    anchors = build_anchors(sample, slope_fn)
+    log("anchors: trees=%d gather=%d path_pts=%d slide_pts=%d" % (
+        len(anchors["tree_scatter_points"]), len(anchors["gather_points"]),
+        len(anchors["path_points"]), len(anchors["slide_path_points"])))
+
+    # ---------- 3. shore_height.png 高度栅格（对最终可见网格 BVH 采样） ----------
+    gs = -HALF + (np.arange(N_SHORE) + 0.5) * WORLD / N_SHORE
+    Xs, Zs = np.meshgrid(gs, gs)      # row = z 索引（row0 = z=-110 北），col = x
+    Hs = _sample_grid_y(bvh, Xs, Zs)
+    shore_u8 = np.clip(np.round((Hs - Y_MIN) / (Y_MAX - Y_MIN) * 255.0), 0, 255).astype(np.uint8)
+    log("shore grid sampled: land(h>0) fraction %.4f, min %.2f max %.2f" % (
+        float((Hs > 0).mean()), Hs.min(), Hs.max()))
+
+    # ---------- 4. 低面碰撞体 COL_Terrain ----------
+    ob_col, me_col = _build_collider_from_visible(me_sm)
+    log("COL_Terrain: %d tris, %d verts" % (len(me_col.polygons), len(me_col.vertices)))
+
+    # ---------- 5. 1024 中间场（供烘焙贴图） ----------
+    t0 = time.time()
+    gf = -HALF + (np.arange(N_FIELD) + 0.5) * WORLD / N_FIELD
+    Xf, Zf = np.meshgrid(gf, gf)
+    # H 在 640×640 上求值后双线性升采样到 1024（平滑场，几乎无损；显著省时）
+    NF = 640
+    g2 = -HALF + (np.arange(NF) + 0.5) * WORLD / NF
+    X2, Z2 = np.meshgrid(g2, g2)
+    H640 = base_height(X2, Z2, with_relief=True)
+    H_f = _upsample2d(H640, N_FIELD).astype(np.float32)
+    D_f = poly_sdf(Xf, Zf).astype(np.float32)
+    C_f = cliff_mask(Xf, Zf).astype(np.float32)
+    path_c = catmull_rom_values(PATH_XZ, PATH_H, 2.6)[:, :2]
+    branch_c = catmull_rom_values(BRANCH_XZ, BRANCH_H, 2.0)[:, :2]
+    slide_c = catmull_rom_values(SLIDE_XZ, SLIDE_H, 2.4)[:, :2]
+    coaster_c = catmull_rom_closed(COASTER_XZ, 2.4, closed=True)
+    PD_f, PLAT_f = dist_polyline(Xf, Zf, path_c)
+    BD_f, BLAT_f = dist_polyline(Xf, Zf, branch_c)
+    SD_f, _ = dist_polyline(Xf, Zf, slide_c)
+    CD_f, _ = dist_polyline(Xf, Zf, coaster_c, closed=True)
+    TAL_f, TLAT_f = traffic_coords(Xf, Zf)
+    log("1024 fields done in %.1fs" % (time.time() - t0))
+    npz_path = os.path.join(tmp_dir, "r02_fields.npz")
+    np.savez(npz_path, H=H_f, D=D_f, C=C_f, PD=PD_f.astype(np.float32), PLAT=PLAT_f.astype(np.float32),
+             BD=BD_f.astype(np.float32), BLAT=BLAT_f.astype(np.float32),
+             SD=SD_f.astype(np.float32), CD=CD_f.astype(np.float32),
+             TAL=TAL_f.astype(np.float32), TLAT=TLAT_f.astype(np.float32), SHORE=shore_u8)
+
+    # ---------- 6. 顶点色 ----------
+    _assign_vertex_colors(me_sm, co_bl, sample)
+
+    # ---------- 7. 贴图烘焙（系统 Python + Pillow） ----------
+    t0 = time.time()
+    tex_py = os.path.join(tmp_dir, "r02_tex_bake.py")
+    with open(tex_py, "w") as fh:
+        fh.write(TEX_BAKE_SCRIPT)
+    res = subprocess.run([SYS_PY, tex_py, npz_path, TEX_DIR, RAW_CC0, tmp_dir],
+                         capture_output=True, text=True)
+    log(res.stdout.strip())
+    if res.returncode != 0:
+        log("TEX STDOUT:", res.stdout)
+        log("TEX STDERR:", res.stderr)
+        raise RuntimeError("texture bake failed")
+    log("texture bake %.1fs" % (time.time() - t0))
+
+    # ---------- 8. 材质（glb 用 512 内嵌 albedo；blend 用 2048 三张贴图） ----------
+    mat, nt, bsdf = _prep_material_base()
+    me_sm.materials.clear()
+    me_sm.materials.append(mat)
+    img512 = _load_image(os.path.join(tmp_dir, "r02_albedo_512.jpg"), "sRGB")
+    tex = _add_tex_node(nt, img512, (-380, 160))
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+
+    # ---------- 9. 导出 GLB（仅 SM_Island_Coastal + COL_Terrain） ----------
+    bpy.ops.object.select_all(action="DESELECT")
+    ob_sm.select_set(True)
+    ob_col.select_set(True)
+    bpy.context.view_layer.objects.active = ob_sm
+    if os.path.exists(PATH_GLB):
+        os.remove(PATH_GLB)
+    bpy.ops.export_scene.gltf(
+        filepath=PATH_GLB, export_format="GLB", use_selection=True, export_yup=True,
+        export_apply=True, export_extras=True, export_materials="EXPORT",
+        export_texcoords=True, export_normals=True,
+        export_vertex_color="ACTIVE", export_all_vertex_colors=False)
+    log("GLB exported: %.1f KB" % (os.path.getsize(PATH_GLB) / 1024.0))
+
+    # ---------- 10. blend 用 2048 PBR 贴图材质 ----------
+    img_a = _load_image(PATH_ALBEDO, "sRGB")
+    img_n = _load_image(PATH_NORMAL, "Non-Color")
+    img_r = _load_image(PATH_ROUGH, "Non-Color")
+    # 移除临时 512 节点
+    for nd in list(nt.nodes):
+        if nd.bl_idname == "ShaderNodeTexImage":
+            nt.nodes.remove(nd)
+    if img512.users == 0:
+        bpy.data.images.remove(img512)
+    t_albedo = _add_tex_node(nt, img_a, (-420, 240))
+    nt.links.new(t_albedo.outputs["Color"], bsdf.inputs["Base Color"])
+    t_rough = _add_tex_node(nt, img_r, (-420, -80))
+    nt.links.new(t_rough.outputs["Color"], bsdf.inputs["Roughness"])
+    t_norm = _add_tex_node(nt, img_n, (-680, -360))
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    nmap.location = (-340, -360)
+    nmap.inputs["Strength"].default_value = 1.0
+    nt.links.new(t_norm.outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    for img in (img_a, img_n, img_r, t_albedo.image, t_rough.image, t_norm.image):
+        try:
+            if img.packed_file is None:
+                img.pack()
+        except Exception as ex:  # noqa
+            log("pack warn:", ex)
+
+    # 参考渲染：相机 + 太阳 + 天空（不导出到 glb）
+    ch = anchors["camera_hero"]
+    cam_data = bpy.data.cameras.new("Camera_Hero")
+    cam_data.sensor_fit = "VERTICAL"
+    cam_data.angle = math.radians(float(ch["fov"]))
+    cam_data.clip_start = 0.1
+    cam_data.clip_end = 2600.0
+    cam_ob = bpy.data.objects.new("Camera_Hero", cam_data)
+    cam_pos = Vector((ch["position"][0], -ch["position"][2], ch["position"][1]))
+    cam_tgt = Vector((ch["target"][0], -ch["target"][2], ch["target"][1]))
+    cam_ob.location = cam_pos
+    cam_ob.rotation_euler = (cam_tgt - cam_pos).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(cam_ob)
+    scene.camera = cam_ob
+    sun_data = bpy.data.lights.new("Sun_Key", "SUN")
+    sun_data.energy = 3.2
+    sun_ob = bpy.data.objects.new("Sun_Key", sun_data)
+    sun_ob.rotation_euler = (math.radians(52.0), 0.0, math.radians(-38.0))
+    scene.collection.objects.link(sun_ob)
+    world = bpy.data.worlds.new("World_Coastal")
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    if bg is not None:
+        bg.inputs[0].default_value = (0.42, 0.62, 0.88, 1.0)
+        bg.inputs[1].default_value = 1.0
+    scene.world = world
+    try:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    except Exception:  # noqa
+        pass
+    ob_col.hide_render = True
+
+    # ---------- 11. 保存 blend ----------
+    bpy.ops.wm.save_as_mainfile(filepath=PATH_BLEND, compress=True)
+    log("BLEND saved: %.1f MB" % (os.path.getsize(PATH_BLEND) / 1e6))
+
+    # ---------- 12. 写 anchors（两份）+ 自检 ----------
+    txt = json.dumps(anchors, ensure_ascii=False, indent=2) + "\n"
+    for pth in (PATH_ANCHORS_A, PATH_ANCHORS_B):
+        with open(pth, "w", encoding="utf-8") as fh:
+            fh.write(txt)
+    json.loads(txt)
+
+    rows, worst = _anchor_selfcheck(anchors, sample)
+    bad_land = [r for r in rows if r[6] and not r[5]]
+    log("anchor self-check: %d points, worst |y_anchor - y_mesh| = %.4f m (<0.05: %s), on-land violations: %d" % (
+        len(rows), worst, worst < 0.05, len(bad_land)))
+    for r in rows[:0]:
+        pass
+
+    # 水域 / 桥台 / 地标关键点检查
+    keypts = [("bay_center", 20, -42), ("bay_west_-5", -5, -42), ("bay_east_45", 45, -42),
+              ("bay_shore_s", 20, -25), ("bay_mouth", 20, -70), ("abut_w", ABUT_W_XZ[0], ABUT_W_XZ[1]),
+              ("abut_e", ABUT_E_XZ[0], ABUT_E_XZ[1]), ("lighthouse", LIGHTHOUSE_XZ[0], LIGHTHOUSE_XZ[1])]
+    log("key ground heights:")
+    for (nm, x, z) in keypts:
+        log("   %-12s (%6.1f,%6.1f) y=%7.3f" % (nm, x, z, sample(x, z)))
+
+    # ---------- 13. 产物检查 ----------
+    info = _glb_inspect(PATH_GLB)
+    log("GLB inspect:", json.dumps({k: info[k] for k in ("nodes", "tris", "attrs", "materials", "images", "size", "extras_collider")}, ensure_ascii=False))
+    for nm in ("SM_Island_Coastal", "COL_Terrain"):
+        b = info.get("bbox_" + nm)
+        if b:
+            log("   bbox(%s) glTF-Yup min=%s max=%s" % (nm, [round(v, 2) for v in b[0]], [round(v, 2) for v in b[1]]))
+    sizes = {p: (os.path.getsize(p) if os.path.exists(p) else -1) for p in
+             (PATH_GLB, PATH_SHORE, PATH_ALBEDO, PATH_ROUGH, PATH_NORMAL, PATH_BLEND, PATH_ANCHORS_A, PATH_ANCHORS_B)}
+    for k, v in sizes.items():
+        log("   file %-72s %10d bytes" % (os.path.relpath(k, ROOT), v))
+    try:
+        from PIL import Image  # noqa (Blender 自带 Python 未必有 PIL，失败则忽略)
+    except Exception:
+        pass
+
+    log("DONE in %.1fs" % (time.time() - t_start))
+
+
+if __name__ == "__main__":
+    if not HAS_BPY:
+        _self_check_analytic()
+    else:
+        main_blender()

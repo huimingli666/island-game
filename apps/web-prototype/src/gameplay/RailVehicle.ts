@@ -180,6 +180,9 @@ export interface RailVehicleOptions {
   createTrackGeometry?: boolean;
   trackRadiusM?: number;
   carOffsetY?: number;
+  /** FPV 座位偏移（车厢局部：向上/向前，米）；默认 0，保持既有测试/旧车厢行为。 */
+  fpvSeatOffsetY?: number;
+  fpvSeatOffsetForward?: number;
   boardRadiusM?: number;
   /** 上下车落点（站台）；默认取起始站点 x/z 偏移。 */
   exitPoint?: readonly [number, number, number];
@@ -273,6 +276,9 @@ export class RailVehicle {
   private readonly curvePoint = new Vector3();
   private readonly tangent = new Vector3();
   private readonly carPosition = new Vector3();
+  private readonly fpvPosition = new Vector3();
+  private readonly fpvSeatOffsetY: number;
+  private readonly fpvSeatOffsetForward: number;
   private readonly trackMesh: Mesh | null = null;
   private readonly boardRadiusM: number;
   private readonly carOffsetY: number;
@@ -308,6 +314,8 @@ export class RailVehicle {
     this.onExit = options.onExit;
     this.boardRadiusM = options.boardRadiusM ?? DEFAULT_BOARD_RADIUS;
     this.carOffsetY = options.carOffsetY ?? DEFAULT_CAR_OFFSET_Y;
+    this.fpvSeatOffsetY = options.fpvSeatOffsetY ?? 0;
+    this.fpvSeatOffsetForward = options.fpvSeatOffsetForward ?? 0;
 
     this.curve = new CatmullRomCurve3(
       this.config.points.map((point) => new Vector3(point[0], point[1], point[2])),
@@ -615,8 +623,12 @@ export class RailVehicle {
       FPV_RIG_CONFIG.fovMinDeg,
       FPV_RIG_CONFIG.fovMaxDeg,
     );
+    this.fpvPosition.copy(this.carPosition);
+    this.fpvPosition.y += this.fpvSeatOffsetY;
+    this.fpvPosition.x += this.tangent.x * this.fpvSeatOffsetForward;
+    this.fpvPosition.z += this.tangent.z * this.fpvSeatOffsetForward;
     this.fpvRig.setPose({
-      position: this.carPosition,
+      position: this.fpvPosition,
       yaw: Math.atan2(-this.tangent.x, -this.tangent.z),
       pitch: Math.asin(clamp(this.tangent.y, -1, 1)),
       roll: 0,
