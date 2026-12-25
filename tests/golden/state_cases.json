@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "contract": "State machines & services golden cases (Phase A, T04)",
+  "cases": [
+    {
+      "caseId": "safety_eval_depth_059",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 0.59, "hasDivingGear": false },
+      "expected": { "state": "S0_Safe", "stateId": 0, "speedMultiplier": 1 }
+    },
+    {
+      "caseId": "safety_eval_depth_060",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 0.6, "hasDivingGear": false },
+      "expected": { "state": "S1_Buoy", "stateId": 1, "speedMultiplier": 1 }
+    },
+    {
+      "caseId": "safety_eval_depth_089",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 0.89, "hasDivingGear": false },
+      "expected": { "state": "S1_Buoy", "stateId": 1, "speedMultiplier": 1 }
+    },
+    {
+      "caseId": "safety_eval_depth_090",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 0.9, "hasDivingGear": false },
+      "expected": { "state": "S2_Warn", "stateId": 2, "speedMultiplier": 0.55 }
+    },
+    {
+      "caseId": "safety_eval_depth_129",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 1.29, "hasDivingGear": false },
+      "expected": { "state": "S2_Warn", "stateId": 2, "speedMultiplier": 0.55 }
+    },
+    {
+      "caseId": "safety_eval_depth_130",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 1.3, "hasDivingGear": false },
+      "expected": { "state": "S3_Rescue", "stateId": 3, "speedMultiplier": 0 }
+    },
+    {
+      "caseId": "safety_eval_gear_exempts_090",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 0.9, "hasDivingGear": true },
+      "expected": { "state": "S1_Buoy", "stateId": 1, "speedMultiplier": 1 }
+    },
+    {
+      "caseId": "safety_eval_gear_exempts_150",
+      "operation": "evalWaterSafety",
+      "input": { "depthM": 1.5, "hasDivingGear": true },
+      "expected": { "state": "S1_Buoy", "stateId": 1, "speedMultiplier": 1 }
+    },
+    {
+      "caseId": "safety_machine_rescue_returns_s0",
+      "operation": "safetyMachine",
+      "steps": [
+        { "depthM": 1.5, "hasDivingGear": false },
+        { "depthM": 0.3, "hasDivingGear": false }
+      ],
+      "expected": [
+        {
+          "detectedState": "S3_Rescue",
+          "currentState": "S0_Safe",
+          "speedMultiplier": 0,
+          "rescueTriggered": true
+        },
+        {
+          "detectedState": "S0_Safe",
+          "currentState": "S0_Safe",
+          "speedMultiplier": 1,
+          "rescueTriggered": false
+        }
+      ]
+    },
+    {
+      "caseId": "suppress_scope_nested_sources",
+      "operation": "suppressScope",
+      "steps": [
+        { "action": "enter", "source": "grass_slide" },
+        { "action": "enter", "source": "coaster" },
+        { "action": "exit", "source": "grass_slide" },
+        { "action": "exit", "source": "coaster" }
+      ],
+      "expected": {
+        "activeAfterSteps": [true, true, true, false],
+        "changeEvents": [true, false],
+        "finalCount": 0
+      }
+    },
+    {
+      "caseId": "suppress_scope_same_source_refcount",
+      "operation": "suppressScope",
+      "steps": [
+        { "action": "enter", "source": "grass_slide" },
+        { "action": "enter", "source": "grass_slide" },
+        { "action": "exit", "source": "grass_slide" },
+        { "action": "exit", "source": "grass_slide" },
+        { "action": "exit", "source": "grass_slide" }
+      ],
+      "expected": {
+        "activeAfterSteps": [true, true, true, false, false],
+        "changeEvents": [true, false],
+        "finalCount": 0
+      }
+    },
+    {
+      "caseId": "life_low_events_respect_suppress_scope",
+      "operation": "life",
+      "input": {
+        "lowThresholdRatio": 0.3,
+        "initialSatiety": 0.8,
+        "initialEnergy": 0.2
+      },
+      "steps": [
+        { "action": "set", "satiety": 0.8, "energy": 0.2 },
+        { "action": "enterSuppress", "source": "grass_slide" },
+        { "action": "set", "satiety": 0.1, "energy": 0.1 },
+        { "action": "exitSuppress", "source": "grass_slide" }
+      ],
+      "expected": {
+        "events": [
+          { "mood": "low_energy", "directive": "yawn" },
+          { "mood": "low_both", "directive": "chest_light_orange" }
+        ],
+        "finalMood": "low_both",
+        "finalDirective": "chest_light_orange"
+      }
+    },
+    {
+      "caseId": "life_low_satiety_dog_bowl",
+      "operation": "life",
+      "input": {
+        "lowThresholdRatio": 0.3,
+        "initialSatiety": 0.1,
+        "initialEnergy": 0.8
+      },
+      "steps": [
+        { "action": "set", "satiety": 0.1, "energy": 0.8 },
+        { "action": "applyDelta", "satietyDelta": 0.9, "energyDelta": 0 }
+      ],
+      "expected": {
+        "events": [{ "mood": "low_satiety", "directive": "dog_brings_bowl" }],
+        "finalMood": "content",
+        "finalDirective": "none"
+      }
+    },
+    {
+      "caseId": "life_replenish_full_halo",
+      "operation": "life",
+      "input": {
+        "lowThresholdRatio": 0.3,
+        "initialSatiety": 0.1,
+        "initialEnergy": 0.1
+      },
+      "steps": [
+        { "action": "set", "satiety": 0.1, "energy": 0.1 },
+        { "action": "replenish" }
+      ],
+      "expected": {
+        "events": [
+          { "mood": "low_both", "directive": "chest_light_orange" },
+          { "mood": "replenished", "directive": "full_halo" }
+        ],
+        "finalMood": "content",
+        "finalDirective": "none"
+      }
+    },
+    {
+      "caseId": "encounter_cooldown_suppress_and_resume",
+      "operation": "encounter",
+      "input": {
+        "cooldownMinSec": 180,
+        "cooldownMaxSec": 300,
+        "randomInts": [200, 300, 180],
+        "initialNowMs": 1000
+      },
+      "steps": [
+        { "advanceMs": 199000, "suppress": false, "tick": true },
+        { "advanceMs": 1000, "suppress": false, "tick": true },
+        { "advanceMs": 300000, "suppress": true, "tick": true },
+        { "advanceMs": 0, "suppress": false, "tick": true }
+      ],
+      "expected": {
+        "triggers": [
+          { "requestedAtMs": 201000, "cooldownMs": 300000, "nextEligibleAtMs": 501000 },
+          { "requestedAtMs": 501000, "cooldownMs": 180000, "nextEligibleAtMs": 681000 }
+        ]
+      }
+    },
+    {
+      "caseId": "capsule_unlock_and_summon",
+      "operation": "capsule",
+      "input": {
+        "initialUnlocked": ["bubble_car"],
+        "desiredSpot": { "x": 0, "z": 0, "flatAndEmpty": false },
+        "searchResults": [
+          { "x": 2, "z": 0, "flatAndEmpty": false },
+          { "x": 5, "z": 3, "flatAndEmpty": true },
+          { "x": 8, "z": 1, "flatAndEmpty": true }
+        ]
+      },
+      "steps": [
+        {
+          "action": "validateSummon",
+          "capsuleId": "submarine",
+          "desiredSpot": { "x": 0, "z": 0, "flatAndEmpty": true }
+        },
+        { "action": "unlock", "capsuleId": "submarine" },
+        {
+          "action": "validateSummon",
+          "capsuleId": "submarine",
+          "desiredSpot": { "x": 0, "z": 0, "flatAndEmpty": false }
+        },
+        { "action": "unlock", "capsuleId": "submarine" }
+      ],
+      "expected": {
+        "stepResults": [
+          { "allowed": false, "reason": "not_unlocked", "spot": null, "displaced": false },
+          true,
+          {
+            "allowed": true,
+            "reason": null,
+            "spot": { "x": 5, "z": 3, "flatAndEmpty": true },
+            "displaced": true
+          },
+          false
+        ],
+        "finalUnlocked": ["bubble_car", "submarine"]
+      }
+    },
+    {
+      "caseId": "diary_retention_14_days_and_streak",
+      "operation": "diary",
+      "input": { "retentionDays": 14, "startDayIndex": 0 },
+      "steps": [
+        { "dayIndex": 0, "recordLearning": ["node_0"], "recordSafetyHabit": true, "snapshots": ["snap-0"] },
+        { "dayIndex": 1, "recordLearning": ["node_1"], "recordSafetyHabit": true, "snapshots": ["snap-1"] },
+        { "dayIndex": 2, "recordLearning": ["node_2"], "recordSafetyHabit": true, "snapshots": ["snap-2"] },
+        { "dayIndex": 3, "recordLearning": ["node_3"], "recordSafetyHabit": true, "snapshots": ["snap-3"] },
+        { "dayIndex": 4, "recordLearning": ["node_4"], "recordSafetyHabit": true, "snapshots": ["snap-4"] },
+        { "dayIndex": 5, "recordLearning": ["node_5"], "recordSafetyHabit": true, "snapshots": ["snap-5"] },
+        { "dayIndex": 6, "recordLearning": ["node_6"], "recordSafetyHabit": true, "snapshots": ["snap-6"] },
+        { "dayIndex": 7, "recordLearning": ["node_7"], "recordSafetyHabit": true, "snapshots": ["snap-7"] },
+        { "dayIndex": 8, "recordLearning": ["node_8"], "recordSafetyHabit": true, "snapshots": ["snap-8"] },
+        { "dayIndex": 9, "recordLearning": ["node_9"], "recordSafetyHabit": false, "snapshots": ["snap-9"] },
+        { "dayIndex": 10, "recordLearning": ["node_10"], "recordSafetyHabit": true, "snapshots": ["snap-10"] },
+        { "dayIndex": 11, "recordLearning": ["node_11"], "recordSafetyHabit": true, "snapshots": ["snap-11"] },
+        { "dayIndex": 12, "recordLearning": ["node_12"], "recordSafetyHabit": true, "snapshots": ["snap-12"] },
+        { "dayIndex": 13, "recordLearning": ["node_13"], "recordSafetyHabit": true, "snapshots": ["snap-13"] },
+        { "dayIndex": 14, "recordLearning": ["node_14"], "recordSafetyHabit": true, "snapshots": ["snap-14"] },
+        { "dayIndex": 15, "recordLearning": ["node_15"], "recordSafetyHabit": true, "snapshots": ["snap-15"] }
+      ],
+      "expected": {
+        "entryCount": 14,
+        "firstRetainedDayIndex": 2,
+        "lastRetainedDayIndex": 15,
+        "absentDayIndexes": [0, 1],
+        "todaySummary": {
+          "dayIndex": 15,
+          "learnedCount": 1,
+          "safetyHabitStreak": 6,
+          "snapshotRefs": ["snap-15"]
+        }
+      }
+    }
+  ]
+}

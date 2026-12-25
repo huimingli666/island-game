@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "description": "《光之积木岛》真实资产即插即用清单（路线 A）。默认 enabled: false 保持零 404；放入文件后改为 true 刷新即自动替换白盒。",
+  "skybox": {
+    "enabled": false,
+    "url": "assets/skybox/shinkai_sky.jpg",
+    "environmentIntensity": 1.0
+  },
+  "textures": {
+    "grassAlbedo": { "enabled": false, "url": "assets/textures/grass_albedo.jpg" },
+    "grassNormal": { "enabled": false, "url": "assets/textures/grass_normal.jpg" },
+    "roadAlbedo": { "enabled": false, "url": "assets/textures/road_albedo.jpg" },
+    "roadNormal": { "enabled": false, "url": "assets/textures/road_normal.jpg" },
+    "roofAlbedo": { "enabled": false, "url": "assets/textures/roof_albedo.jpg" }
+  },
+  "models": [
+    {
+      "id": "poppy",
+      "targetNode": "SK_Poppy",
+      "url": "assets/models/SK_Poppy.glb",
+      "enabled": false,
+      "mode": "replace",
+      "targetHeightM": 1.35,
+      "rotationYDeg": 0,
+      "playAnimation": true
+    },
+    {
+      "id": "golden_puppy",
+      "targetNode": "SK_GoldenPuppy",
+      "url": "assets/models/SK_GoldenPuppy.glb",
+      "enabled": false,
+      "mode": "replace",
+      "targetHeightM": 0.68,
+      "rotationYDeg": 0,
+      "playAnimation": true
+    },
+    {
+      "id": "home",
+      "targetNode": "SM_Home",
+      "url": "assets/models/SM_Home.glb",
+      "enabled": false,
+      "mode": "replace",
+      "targetHeightM": 5.2,
+      "rotationYDeg": 0,
+      "playAnimation": false
+    },
+    {
+      "id": "buggy",
+      "targetNode": "SM_Buggy_Anchor",
+      "url": "assets/models/SM_Buggy.glb",
+      "enabled": false,
+      "mode": "add",
+      "position": [-24.5, 0, -10.5],
+      "targetHeightM": 1.9,
+      "rotationYDeg": 42,
+      "playAnimation": false
+    },
+    {
+      "id": "tree_broad",
+      "targetNode": "SM_Tree_Broad",
+      "url": "assets/models/SM_Tree_Broad.glb",
+      "enabled": false,
+      "mode": "add",
+      "position": [-32.5, 0, -6.5],
+      "targetHeightM": 4.8,
+      "rotationYDeg": 0,
+      "playAnimation": false
+    }
+  ]
+}

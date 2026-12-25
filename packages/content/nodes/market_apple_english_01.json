@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "nodeId": "market_apple_english_01",
+  "zone": "town_market",
+  "subject": "english",
+  "uiComponent": "scanner",
+  "assets": {
+    "voice": "vo_en_market_apple",
+    "target": "SM_Market_Apple"
+  },
+  "acceptKeywords": ["apple", "apples"],
+  "fuzzyThreshold": 0.65,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "在集市里找到苹果，跟我说：apple。",
+      "promptVoice": "vo_en_market_apple_s",
+      "fallbackChoices": 2,
+      "choices": ["apple", "banana"]
+    },
+    "advanced_8_10": {
+      "promptText": "找到集市里的苹果，说出它的英文名字。",
+      "promptVoice": "vo_en_market_apple_a",
+      "fallbackChoices": 3,
+      "choices": ["apple", "banana", "orange"]
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 1,
+    "energy": 10,
+    "diaryTag": "学会英语单词：apple"
+  }
+}

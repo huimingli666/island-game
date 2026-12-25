@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "defaultTier": "Med",
+  "tiers": {
+    "Low": {
+      "antialias": false,
+      "pixelRatioCap": 0.8,
+      "shadows": {
+        "enabled": false,
+        "mapSize": 512,
+        "distanceM": 12
+      },
+      "dofEnabled": false,
+      "grassDensityScale": 0.35
+    },
+    "Med": {
+      "antialias": true,
+      "pixelRatioCap": 1.0,
+      "shadows": {
+        "enabled": true,
+        "mapSize": 1024,
+        "distanceM": 20
+      },
+      "dofEnabled": false,
+      "grassDensityScale": 0.7
+    },
+    "High": {
+      "antialias": true,
+      "pixelRatioCap": 2.0,
+      "shadows": {
+        "enabled": true,
+        "mapSize": 2048,
+        "distanceM": 30
+      },
+      "dofEnabled": false,
+      "grassDensityScale": 1.0
+    }
+  },
+  "budgets": {
+    "maxDrawCalls": 120,
+    "maxTriangles": 250000,
+    "maxGrassInstances": 60000,
+    "targetFps": 60,
+    "minTabletFps": 45
+  },
+  "downgrade": {
+    "sampleWindowSec": 10,
+    "lowFpsThreshold": 42,
+    "sustainedSec": 10,
+    "steps": [
+      {
+        "id": "disable_dof",
+        "action": "dof.off"
+      },
+      {
+        "id": "halve_shadow_distance",
+        "action": "shadow.distance.half"
+      },
+      {
+        "id": "pixel_ratio_1_0",
+        "action": "pixelRatio.set",
+        "value": 1.0
+      },
+      {
+        "id": "pixel_ratio_0_8",
+        "action": "pixelRatio.set",
+        "value": 0.8
+      }
+    ]
+  }
+}

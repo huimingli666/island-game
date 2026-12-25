@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island-game.local/schemas/camera.schema.json",
+  "title": "camera.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "fovMinDeg",
+    "fovMaxDeg",
+    "defaultFovDeg",
+    "returnToBackDelaySec",
+    "returnToBackSmoothSec",
+    "springArm"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "fovMinDeg": { "const": 60 },
+    "fovMaxDeg": { "const": 70 },
+    "defaultFovDeg": { "type": "number", "minimum": 60, "maximum": 70 },
+    "returnToBackDelaySec": { "const": 1.5 },
+    "returnToBackSmoothSec": { "type": "number", "minimum": 0.05, "maximum": 3 },
+    "springArm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetHeightM",
+        "distanceM",
+        "minDistanceM",
+        "shoulderOffsetM",
+        "collisionRadiusM",
+        "stiffness",
+        "damping",
+        "pitchMinDeg",
+        "pitchMaxDeg"
+      ],
+      "properties": {
+        "targetHeightM": { "type": "number", "minimum": 0, "maximum": 3 },
+        "distanceM": { "type": "number", "minimum": 1, "maximum": 10 },
+        "minDistanceM": { "type": "number", "minimum": 0.3, "maximum": 5 },
+        "shoulderOffsetM": { "type": "number", "minimum": 0, "maximum": 2 },
+        "collisionRadiusM": { "type": "number", "minimum": 0.05, "maximum": 1 },
+        "stiffness": { "type": "number", "minimum": 1 },
+        "damping": { "type": "number", "minimum": 1 },
+        "pitchMinDeg": { "type": "number", "minimum": -89, "maximum": 0 },
+        "pitchMaxDeg": { "type": "number", "minimum": 0, "maximum": 89 }
+      }
+    }
+  }
+}

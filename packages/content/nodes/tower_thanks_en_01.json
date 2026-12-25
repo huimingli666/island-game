@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "nodeId": "tower_thanks_en_01",
+  "zone": "lighthouse_airstrip",
+  "subject": "english",
+  "uiComponent": "voice_capsule",
+  "assets": {
+    "voice": "vo_en_tower_thanks"
+  },
+  "acceptKeywords": ["thank you", "thanks", "thank"],
+  "fuzzyThreshold": 0.62,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "塔台叔叔帮了我们，跟着说：Thank you!",
+      "promptVoice": "vo_en_tower_thanks_s",
+      "fallbackChoices": 2,
+      "choices": ["thank you", "goodbye"]
+    },
+    "advanced_8_10": {
+      "promptText": "塔台叔叔帮了我们，完整而有礼貌地说：Thank you!",
+      "promptVoice": "vo_en_tower_thanks_a",
+      "fallbackChoices": 3,
+      "choices": ["thank you", "goodbye", "see you"]
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 2,
+    "energy": 15,
+    "diaryTag": "学会用英语说谢谢"
+  }
+}

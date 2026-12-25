@@ -1,0 +1,50 @@
+{
+  "measuredAt": "2026-12-24T15:30:17.441Z",
+  "note": "最坏情况对照：同一 dist 由测试内无压缩静态服务器提供（无 Content-Encoding），证明生产部署必须启用 gzip/brotli",
+  "profile": {
+    "name": "Slow 4G",
+    "latencyMs": 150,
+    "downloadMbps": 1.6,
+    "uploadKbps": 750,
+    "downloadBytesPerSec": 200000,
+    "uploadBytesPerSec": 93750
+  },
+  "firstPlayableBrowserMs": 31474,
+  "firstPlayableWallMs": 31502,
+  "totalWireBytes": 5329136,
+  "totalWireMB": 5.08,
+  "rawMainJsBytes": 5288660,
+  "passed15s": false,
+  "requests": [
+    {
+      "url": "http://127.0.0.1:50693/?e2e=1",
+      "status": 200,
+      "type": "Document",
+      "mimeType": "text/html",
+      "encodedBytes": 1019,
+      "contentEncoding": ""
+    },
+    {
+      "url": "http://127.0.0.1:50693/assets/index-BHxo6-bm.css",
+      "status": 200,
+      "type": "Stylesheet",
+      "mimeType": "text/css",
+      "encodedBytes": 39240,
+      "contentEncoding": ""
+    },
+    {
+      "url": "http://127.0.0.1:50693/assets/index-BNFFx098.js",
+      "status": 200,
+      "type": "Script",
+      "mimeType": "text/javascript",
+      "encodedBytes": 5288877,
+      "contentEncoding": ""
+    }
+  ],
+  "problems": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  }
+}

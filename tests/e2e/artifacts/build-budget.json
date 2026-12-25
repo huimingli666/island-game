@@ -1,0 +1,150 @@
+{
+  "measuredAt": "2026-12-24T15:29:20.510Z",
+  "distDir": "/Users/lihuiming/李慧明/益智游戏/apps/web-prototype/dist",
+  "sizeLimitBytes": 62914560,
+  "totalBytes": 5453058,
+  "totalMB": 5.2,
+  "totalGzipBytes": 1961803,
+  "totalGzipMB": 1.87,
+  "fileCount": 7,
+  "files": [
+    {
+      "relativePath": "assets/index-BHxo6-bm.css",
+      "bytes": 39032,
+      "gzipBytes": 7008
+    },
+    {
+      "relativePath": "assets/index-BNFFx098.js",
+      "bytes": 5288660,
+      "gzipBytes": 1913960
+    },
+    {
+      "relativePath": "assets/vehicle-Bb6dTTr8.js",
+      "bytes": 73699,
+      "gzipBytes": 23988
+    },
+    {
+      "relativePath": "assets/voice-BvzZ3Kdr.css",
+      "bytes": 5372,
+      "gzipBytes": 1484
+    },
+    {
+      "relativePath": "assets/voice-fswA8j7B.js",
+      "bytes": 29218,
+      "gzipBytes": 9522
+    },
+    {
+      "relativePath": "assets/voice.worker-BBg83eDq.js",
+      "bytes": 16266,
+      "gzipBytes": 5297
+    },
+    {
+      "relativePath": "index.html",
+      "bytes": 811,
+      "gzipBytes": 544
+    }
+  ],
+  "mainEntry": {
+    "html": "index.html",
+    "scripts": [
+      "/assets/index-BNFFx098.js"
+    ],
+    "styles": [
+      "/assets/index-BHxo6-bm.css"
+    ],
+    "rawBytes": 5328503,
+    "rawMB": 5.08,
+    "gzipBytes": 1921512,
+    "gzipMB": 1.83
+  },
+  "lazyChunks": [
+    {
+      "path": "assets/vehicle-Bb6dTTr8.js",
+      "bytes": 73699,
+      "gzipBytes": 23988
+    },
+    {
+      "path": "assets/voice-BvzZ3Kdr.css",
+      "bytes": 5372,
+      "gzipBytes": 1484
+    },
+    {
+      "path": "assets/voice-fswA8j7B.js",
+      "bytes": 29218,
+      "gzipBytes": 9522
+    },
+    {
+      "path": "assets/voice.worker-BBg83eDq.js",
+      "bytes": 16266,
+      "gzipBytes": 5297
+    }
+  ],
+  "mainRoute": {
+    "assetRequests": [
+      {
+        "url": "http://127.0.0.1:4173/assets/index-BHxo6-bm.css",
+        "status": 200,
+        "resourceType": "stylesheet",
+        "path": "/assets/index-BHxo6-bm.css",
+        "fileName": "index-BHxo6-bm.css"
+      },
+      {
+        "url": "http://127.0.0.1:4173/assets/index-BNFFx098.js",
+        "status": 200,
+        "resourceType": "script",
+        "path": "/assets/index-BNFFx098.js",
+        "fileName": "index-BNFFx098.js"
+      }
+    ],
+    "jsRequests": [
+      "index-BNFFx098.js"
+    ],
+    "cssRequests": [
+      "index-BHxo6-bm.css"
+    ],
+    "spikeChunkRequested": false,
+    "problems": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": []
+    }
+  },
+  "spikeRoutes": {
+    "/spike/voice": {
+      "assetNames": [
+        "index-BHxo6-bm.css",
+        "index-BNFFx098.js",
+        "voice-BvzZ3Kdr.css",
+        "voice-fswA8j7B.js",
+        "voice.worker-BBg83eDq.js"
+      ],
+      "childCount": 1,
+      "problems": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedRequests": [],
+        "httpErrors": []
+      }
+    },
+    "/spike/vehicle": {
+      "assetNames": [
+        "index-BHxo6-bm.css",
+        "index-BNFFx098.js",
+        "vehicle-Bb6dTTr8.js"
+      ],
+      "childCount": 1,
+      "problems": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedRequests": [],
+        "httpErrors": []
+      }
+    }
+  },
+  "assertions": {
+    "sizeUnder60MB": true,
+    "mainRouteIsolatedFromSpikeChunks": true,
+    "spikeRoutesReachable": true
+  }
+}

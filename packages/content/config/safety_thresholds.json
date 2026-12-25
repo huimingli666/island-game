@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "waterDepthM": {
+    "safeMax": 0.6,
+    "buoyMax": 0.9,
+    "warnMax": 1.3
+  },
+  "speedMultiplier": {
+    "S0_Safe": 1.0,
+    "S1_Buoy": 1.0,
+    "S2_Warn": 0.55,
+    "S3_Rescue": 0.0
+  },
+  "rescue": {
+    "autoReturnToS0": true,
+    "returnInvulnerabilityMs": 1200,
+    "bubbleVfxCue": "fx_bubble_rescue"
+  },
+  "divingGear": {
+    "exemptStates": ["S2_Warn", "S3_Rescue"]
+  },
+  "life": {
+    "lowThresholdRatio": 0.3,
+    "suppressOnSlide": true
+  },
+  "encounter": {
+    "cooldownMinSec": 180,
+    "cooldownMaxSec": 300
+  }
+}

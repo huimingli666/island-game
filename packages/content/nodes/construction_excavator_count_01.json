@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "nodeId": "construction_excavator_count_01",
+  "zone": "construction_site",
+  "subject": "math",
+  "uiComponent": "drag_tray",
+  "assets": {
+    "voice": "vo_m_construction_excavator_01",
+    "target": "SM_Excavator_01"
+  },
+  "acceptKeywords": ["{answer}"],
+  "fuzzyThreshold": 0.9,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "数一数，工地上一共有几台挖机？",
+      "promptVoice": "vo_m_construction_excavator_01_s",
+      "fallbackChoices": 2,
+      "paramRange": {
+        "count": [1, 5]
+      },
+      "mode": "count_to_choices"
+    },
+    "advanced_8_10": {
+      "promptText": "数一数，工地上一共有几台挖机？",
+      "promptVoice": "vo_m_construction_excavator_01_a",
+      "fallbackChoices": 3,
+      "paramRange": {
+        "count": [5, 9]
+      },
+      "mode": "count_to_choices"
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 1,
+    "energy": 10,
+    "diaryTag": "数一数挖机"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "nodeId": "market_buy_pencil_01",
+  "zone": "town_market",
+  "subject": "math",
+  "uiComponent": "drag_tray",
+  "assets": {
+    "voice": "vo_m_market_buy_pencil",
+    "target": "SM_Market_Pencil"
+  },
+  "acceptKeywords": ["{answer}"],
+  "fuzzyThreshold": 0.85,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "铅笔 {price} 元一支，买 {qty} 支，把正好的硬币拖进托盘吧。",
+      "promptVoice": "vo_m_market_buy_pencil_s",
+      "fallbackChoices": 2,
+      "paramRange": {
+        "price": [1, 4],
+        "qty": [1, 3]
+      },
+      "coins": [1, 2],
+      "mode": "exact_payment"
+    },
+    "advanced_8_10": {
+      "promptText": "铅笔 {price} 元一支，买 {qty} 支，付 {paidAmount} 元，应该找回多少元？",
+      "promptVoice": "vo_m_market_buy_pencil_a",
+      "fallbackChoices": 3,
+      "paramRange": {
+        "price": [3, 8],
+        "qty": [3, 5]
+      },
+      "coins": [1, 5, 10],
+      "mode": "make_change_from_50",
+      "paidAmount": 50
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 2,
+    "energy": 15,
+    "diaryTag": "学会买文具找零"
+  }
+}

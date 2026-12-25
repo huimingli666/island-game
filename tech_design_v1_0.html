@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光之积木岛 · 技术方案（TDD V1.0）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Expressive (Gaming Production GDD V1.3) · Stylized PBR (Cel-shaded Realism) · full-width concept art · 12-zone phased map SVG → 4-template reuse architecture SVG → 30s subject micro-loop SVG → protagonists & 1st-person grass-sliding art → subject & vehicle tables → safety/privacy/parent dark band → tech stack & JSON schemas → V0.5-V3.0 roadmap SVG & gate table · Noto Serif SC / Syne + Noto Sans SC · cool sea-sky paper #F6F9FC + ocean teal #086875 / sunset coral #B83A28 · open-canvas hairlines (4 tables, 4 SVGs) */
+
+:root {
+  --pad-x: clamp(24px, 7.5vw, 96px);
+  --paper: #F6F9FC;
+  --ink: #0C1C29;
+  --ink2: #213748;
+  --mute: #445B6E;
+  --hair: #C8D6E2;
+  --accent: #0B8393;
+  --accent-text: #065763;
+  --accent-2: #D9533F;
+  --accent-2-text: #9C2A19;
+  --band-bg: #0D2233;
+  --band-ink: #F2F7FB;
+  --band-mute: #BDD1E0;
+  --code-bg: #0F2334;
+  --code-ink: #E6F1F8;
+  --v05-bg: #E0F3F5;
+  --v05-fg: #065763;
+  --v10-bg: #FBE9E6;
+  --v10-fg: #9C2A19;
+  --v20-bg: #E6EEF6;
+  --v20-fg: #1F4469;
+  --v30-bg: #ECEAF5;
+  --v30-fg: #3C3268;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding: 40px var(--pad-x) 88px;
+}
+
+.measure {
+  max-width: 72ch;
+}
+
+/* Typography */
+.eyebrow {
+  display: inline-block;
+  font-family: "Syne", "Noto Sans SC", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-family: "Noto Serif SC", "Noto Sans SC", serif;
+  font-weight: 700;
+  font-size: clamp(28px, 3.2vw, 42px);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: pretty;
+  max-width: 100%;
+  margin-bottom: 14px;
+}
+
+.deck {
+  font-size: clamp(16px, 1.4vw, 18.5px);
+  line-height: 1.66;
+  color: var(--ink2);
+  max-width: 76ch;
+  margin-bottom: 22px;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  padding: 14px 0 18px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 24px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+.meta-strip strong {
+  color: var(--ink);
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+h2 {
+  font-family: "Noto Serif SC", serif;
+  font-weight: 700;
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-wrap: pretty;
+  margin-bottom: 16px;
+  padding-top: 8px;
+}
+
+.sec-num {
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--accent-2-text);
+  letter-spacing: 0.08em;
+  display: block;
+  margin-bottom: 4px;
+}
+
+h3 {
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+p {
+  margin-bottom: 14px;
+  color: var(--ink2);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+ul, ol {
+  padding-left: 20px;
+  color: var(--ink2);
+  margin-bottom: 14px;
+}
+
+li {
+  margin-bottom: 7px;
+  line-height: 1.65;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  background: #E6EFF6;
+  color: #0B3A4A;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.sec {
+  margin-top: 68px;
+  padding-top: 26px;
+  border-top: 1px solid var(--hair);
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  font-family: "Syne", "Noto Sans SC", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.b-v05 { background: var(--v05-bg); color: var(--v05-fg); }
+.b-v10 { background: var(--v10-bg); color: var(--v10-fg); }
+.b-v20 { background: var(--v20-bg); color: var(--v20-fg); }
+.b-v30 { background: var(--v30-bg); color: var(--v30-fg); }
+
+.badge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--mute);
+  align-items: center;
+}
+
+/* Grid Helpers */
+.split {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 24px 32px;
+  align-items: start;
+}
+
+.col-5 { grid-column: span 5; }
+.col-6 { grid-column: span 6; }
+.col-7 { grid-column: span 7; }
+.col-12 { grid-column: span 12; }
+
+.cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 26px 36px;
+}
+
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px 28px;
+}
+
+.cols-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px 24px;
+}
+
+.open-item {
+  border-top: 2px solid var(--accent);
+  padding-top: 14px;
+}
+
+.open-item.coral { border-top-color: var(--accent-2); }
+.open-item.neutral { border-top-color: var(--ink); }
+
+.num-big {
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.05;
+  color: var(--accent-text);
+  margin-bottom: 6px;
+}
+.num-big.coral { color: var(--accent-2-text); }
+.num-big.ink { color: var(--ink); }
+
+.stage-line {
+  font-size: 13px;
+  color: var(--mute);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Repair Steps Strip */
+.step-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--hair);
+}
+.step-box {
+  border-left: 3px solid var(--accent);
+  padding: 2px 0 2px 12px;
+}
+.step-box.s-coral { border-left-color: var(--accent-2); }
+.step-box.s-ink { border-left-color: var(--ink); }
+.step-tag {
+  font-family: "Syne", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-text);
+  letter-spacing: 0.06em;
+  display: block;
+}
+.step-box.s-coral .step-tag { color: var(--accent-2-text); }
+.step-box.s-ink .step-tag { color: var(--ink); }
+.step-box p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin: 4px 0 0;
+}
+
+/* Figures & Images */
+figure {
+  margin: 26px 0 12px;
+}
+
+.fig-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.34;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.img-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0;
+  background: #DCE7F0;
+}
+
+.img-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--mute);
+}
+
+/* Pull Quote / Highlight Callout */
+.pull-quote {
+  font-family: "Noto Serif SC", serif;
+  font-size: clamp(19px, 2.1vw, 25px);
+  line-height: 1.5;
+  color: var(--ink);
+  border-left: 4px solid var(--accent-2);
+  padding: 4px 0 4px 20px;
+  margin: 24px 0;
+  max-width: 58ch;
+}
+
+.callout {
+  border-left: 3px solid var(--accent);
+  background: #ECF3F8;
+  padding: 14px 18px;
+  margin: 20px 0;
+  font-size: 14.5px;
+  color: var(--ink2);
+}
+
+.callout.coral {
+  border-left-color: var(--accent-2);
+  background: #FBF1EF;
+}
+
+/* Full-bleed Band */
+.full-band {
+  margin: 70px calc(-1 * var(--pad-x)) 0;
+  padding: 52px var(--pad-x);
+  background: var(--band-bg);
+  color: var(--band-ink);
+}
+
+.full-band .sec-num { color: #7CCAD6; }
+.full-band h2 { color: var(--band-ink); padding-top: 0; }
+.full-band p { color: var(--band-mute); }
+.full-band strong { color: #FFFFFF; }
+.full-band ul { color: var(--band-mute); }
+
+.band-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px 40px;
+  margin-top: 26px;
+}
+
+.band-col {
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  padding-top: 14px;
+}
+
+.band-col h3 {
+  color: #FFFFFF;
+  margin-bottom: 8px;
+}
+
+/* Code Blocks (JSON Schemas) */
+.code-panel {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-top: 3px solid var(--accent);
+  margin-top: 10px;
+}
+.code-panel.coral { border-top-color: var(--accent-2); }
+.code-label {
+  font-family: "Syne", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #84CFD9;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: block;
+}
+.code-panel.coral .code-label { color: #F5A396; }
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.56;
+  white-space: pre;
+  color: var(--code-ink);
+}
+.jk { color: #84CFD9; }
+.js { color: #B9E4A6; }
+.jn { color: #F7C78C; }
+.jc { color: #7C96AA; }
+
+/* Open Tables (4 production tables) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.56;
+  text-align: left;
+}
+
+thead th {
+  font-weight: 700;
+  color: var(--ink);
+  border-top: 2px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  padding: 11px 10px;
+  vertical-align: bottom;
+  background: transparent;
+}
+
+tbody td {
+  color: var(--ink2);
+  border-bottom: 1px solid var(--hair);
+  padding: 11px 10px;
+  vertical-align: top;
+}
+
+tbody td:first-child {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.nowrap { white-space: nowrap; }
+
+/* SVG styling */
+.svg-wrap {
+  width: 100%;
+  margin: 12px 0 4px;
+}
+
+.svg-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.svg-node { transition: opacity 0.15s ease; }
+.svg-node:hover { opacity: 0.88; }
+
+/* Diff Strip */
+.diff-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 26px;
+  margin-top: 18px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+.diff-item {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.diff-item strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+
+footer.doc-foot {
+  margin-top: 64px;
+  padding-top: 18px;
+  border-top: 2px solid var(--ink);
+  font-size: 13px;
+  color: var(--mute);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+/* Responsive */
+@media screen and (max-width: 960px) {
+  .cols-4 { grid-template-columns: repeat(2, 1fr); }
+  .cols-3 { grid-template-columns: 1fr; }
+  .cols-2 { grid-template-columns: 1fr; }
+  .band-grid { grid-template-columns: 1fr; }
+  .step-strip { grid-template-columns: repeat(2, 1fr); }
+  .diff-strip { grid-template-columns: 1fr; }
+  .col-5, .col-6, .col-7 { grid-column: span 12; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+  :root { --pad-x: 4mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+  *:not(.img-wrap):not(.code-panel) { overflow: visible !important; }
+  * { white-space: normal !important; }
+  section, .sec { margin-top: 28px !important; }
+  .cols-4, .cols-3, .cols-2, .band-grid, .split, .step-strip, .diff-strip { break-inside: avoid; }
+  table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 11.5px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th, td { overflow-wrap: break-word; padding: 6px 7px !important; }
+  img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+  pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; font-size: 10.5px; }
+  tr, li, img, svg, figure, blockquote, .code-panel, .callout { break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  p { orphans: 3; widows: 3; }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- Header -->
+  <header>
+    <span class="eyebrow">Technical Design Document · V1.0</span>
+    <h1>《光之积木岛》技术方案（TDD V1.0）</h1>
+    <p class="deck">本方案对应 <strong>GDD V1.3</strong> 研发指导案，面向 iPad 与安卓中端平板确定以 <strong>Unity 6 LTS + URP（Forward+）</strong> 为核心的可落地工程架构：通过 Hybrid Toon-PBR 分层着色实现赛璐璐兼容写实画质，以 4 套可复用玩法模板收束 12 大主题区代码量，配合纯 C# 学习引擎、端侧 sherpa-onnx 语音与离线优先加密存档，支撑 V0.5 竖切片至 V3.0 完整版的分期交付。</p>
+
+    <div class="meta-strip">
+      <span><strong>对应策划</strong>GDD V1.3</span>
+      <span><strong>引擎管线</strong>Unity 6 LTS · URP (Forward+)</span>
+      <span><strong>目标平台</strong>iPad / 安卓平板优先，兼容 PC 与手柄</span>
+      <span><strong>架构模式</strong>离线优先 · 无账号 · 分包热更题库</span>
+      <span><strong>文档版本</strong>TDD V1.0（2026-12）</span>
+    </div>
+  </header>
+
+  <!-- Section 1: Goals & Constraints -->
+  <section class="sec">
+    <span class="sec-num">SECTION 01 · GOALS &amp; CONSTRAINTS</span>
+    <h2>技术目标与约束</h2>
+    <p class="measure">所有架构决策均围绕“中端儿童平板稳跑、离线合规、小团队可维护”四项硬约束展开，避免过度工程化或引入不可控的移动端性能黑洞。</p>
+
+    <div class="cols-4" style="margin-top: 22px;">
+      <div class="open-item">
+        <div class="num-big">45–60</div>
+        <h3>帧率与发热性能</h3>
+        <p><strong>基准机</strong></p>
+        <p>iPad 第 9 代 / 骁龙 7 系安卓平板稳跑 ≥ 45fps（目标 60fps），DrawCall ≤ 180，同屏 ≤ 350k tris，运行内存峰值 ≤ 1.5GB。</p>
+      </div>
+      <div class="open-item coral">
+        <div class="num-big coral">≤1.2G</div>
+        <h3>首包与分包体积</h3>
+        <p><strong>Addressables 按需下载</strong></p>
+        <p>V1.0 主包严格控制在 ≤ 1.2GB，V2.0 海洋工程与 V3.0 星空生态按区域分包下发，题库走远程 catalog 增量更新。</p>
+      </div>
+      <div class="open-item">
+        <div class="num-big">0</div>
+        <h3>儿童合规与隐私</h3>
+        <p><strong>零第三方追踪与留存</strong></p>
+        <p>V1.0 无账号、无服务器、无第三方广告/分析 SDK；语音仅在内存环形缓冲处理，不落盘、不上传，严格遵循家长同意原则。</p>
+      </div>
+      <div class="open-item neutral">
+        <div class="num-big ink">4 套</div>
+        <h3>小团队可维护性</h3>
+        <p><strong>模块解耦 · 配置驱动</strong></p>
+        <p>通过 4 套底层玩法模板 + asmdef 分层 + ScriptableObject 参数化配置，让 4–6 人核心小组能在 8 周内跑通 V0.5 竖切片。</p>
+      </div>
+    </div>
+
+    <p class="callout"><strong>与 GDD V1.3 的追溯关系：</strong>本文档逐项落实 GDD 第 1 章（Stylized PBR 与性能红线）、第 3 章（4 套复用模板）、第 5 章（3 套微交互组件与分级题库）、第 6 章（去数值条生活状态机与极简触控）、第 7 章（深水四态防溺水、儿童隐私合规、前置家长端）及第 8 章（JSON Schema 与 V0.5–V3.0 验收门禁）。凡 GDD 标注“禁用实时体素挖沙”“禁用根状真毛发”“禁用在线 TTS”的条目，均已在本方案中固化为技术约束。</p>
+  </section>
+
+  <!-- Section 2: Tech Stack Selection -->
+  <section class="sec">
+    <span class="sec-num">SECTION 02 · TECHNOLOGY STACK</span>
+    <h2>技术选型</h2>
+    <p class="measure">选型原则为<strong>官方包优先、成熟开源其次、自研仅限差异化核心</strong>（Toon-PBR 着色、4 套玩法模板与学习引擎），确保升级成本可控且具备完善社区支持。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 15%;">领域</th>
+            <th style="width: 24%;">推荐选型</th>
+            <th style="width: 21%;">备选方案</th>
+            <th style="width: 40%;">选择理由</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>游戏引擎</td>
+            <td>Unity 6 LTS（C#）</td>
+            <td>UE5 / Godot 4</td>
+            <td>iPad 与中端安卓生态最成熟，包体与功耗可控，2–3 人程序即可驾驭全链路。</td>
+          </tr>
+          <tr>
+            <td>渲染管线</td>
+            <td>URP（Forward+）</td>
+            <td>Built-in / HDRP</td>
+            <td>支持 SRP Batcher、GPU Instancing、ASTC 贴图、LOD Group 与 Occlusion Culling，方便定制 NPR+PBR。</td>
+          </tr>
+          <tr>
+            <td>相机控制</td>
+            <td>Cinemachine 3</td>
+            <td>自研相机脚本</td>
+            <td>原生支持越肩智能回正、第一视角切换阻尼、碰撞防穿墙与平滑过渡混合。</td>
+          </tr>
+          <tr>
+            <td>输入系统</td>
+            <td>Unity Input System</td>
+            <td>旧版 InputManager</td>
+            <td>统一映射平板触控虚拟摇杆、PC 键鼠与蓝牙手柄，便于多端同步验收。</td>
+          </tr>
+          <tr>
+            <td>轨道系统</td>
+            <td>Unity Splines</td>
+            <td>Bezier 插件 / 自研</td>
+            <td>官方支持样条编辑、等距采样、切线与曲率读取，直接驱动过山车与跨海火车。</td>
+          </tr>
+          <tr>
+            <td>轮式物理</td>
+            <td>自研射线悬挂 Arcade 模型</td>
+            <td>WheelCollider</td>
+            <td>WheelCollider 易抖动翻车且调参重；射线悬挂更轻稳，天然支持自动扶正与儿童手感。</td>
+          </tr>
+          <tr>
+            <td>依赖注入</td>
+            <td>VContainer</td>
+            <td>Zenject / 单例</td>
+            <td>零反射启动、GC 极低、与 asmdef 及 UniTask 配合顺畅，利于单测替换 Mock。</td>
+          </tr>
+          <tr>
+            <td>异步编程</td>
+            <td>UniTask</td>
+            <td>Coroutine / Task</td>
+            <td>零额外分配、支持 CancellationToken，适合资源加载、语音识别与定时过渡流程。</td>
+          </tr>
+          <tr>
+            <td>UI 框架</td>
+            <td>uGUI + TextMeshPro</td>
+            <td>UI Toolkit</td>
+            <td>世界空间中英拼音立体标签与 HUD 统一方案成熟，动效与图文混排生态完善。</td>
+          </tr>
+          <tr>
+            <td>中文字体</td>
+            <td>Noto Sans SC（3500 常用字静态子集 + 动态 SDF）</td>
+            <td>全量静态 SDF / 系统字体</td>
+            <td>兼顾包体与多字形清晰度；常用字零运行时开销，生僻字动态补齐，避免显存暴涨。</td>
+          </tr>
+          <tr>
+            <td>资源分包与热更</td>
+            <td>Addressables + 远程 catalog（CDN）</td>
+            <td>AssetBundle 手管</td>
+            <td>原生支持 Base / V2 Ocean / V3 Sky 分包按需下载，并可单独热更题库 JSON 与配音。</td>
+          </tr>
+          <tr>
+            <td>本地化与多档</td>
+            <td>Unity Localization</td>
+            <td>自建 CSV 表</td>
+            <td>配合启蒙/进阶档位与中英双语标签统一管理字符串与音频索引。</td>
+          </tr>
+          <tr>
+            <td>端侧语音识别</td>
+            <td>sherpa-onnx（轻量中/英模型）</td>
+            <td>云端 ASR / 系统听写</td>
+            <td>完全离线运行、无儿童声纹上传风险；关键词匹配阈值可配，无麦克风自动降级兜底。</td>
+          </tr>
+          <tr>
+            <td>JSON 与存档加密</td>
+            <td>Newtonsoft.Json + AES-GCM</td>
+            <td>BinaryFormatter / 明文</td>
+            <td>数据结构可读易调试；AES-GCM 保证完整性校验，密钥存 iOS Keychain / Android Keystore。</td>
+          </tr>
+          <tr>
+            <td>版本管理</td>
+            <td>Git + Git LFS</td>
+            <td>Unity Version Control</td>
+            <td>成本低、与 CI 工具无缝衔接，美术大文件（FBX/PSD/音频）通过 LFS 管理。</td>
+          </tr>
+          <tr>
+            <td>CI 与测试</td>
+            <td>GitHub Actions + GameCI / Jenkins；Unity Test Framework</td>
+            <td>本地手动打包</td>
+            <td>自动执行 EditMode 单测、PlayMode 冒烟、性能基准采样与 iOS/Android 出包。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="callout coral"><strong>为何不选 UE5？</strong>UE5 的 Lumen / Nanite 面向主机与高端 PC，在 iPad 第 9 代及骁龙 7 系中端平板上难以兼顾包体、发热与稳定帧率；且移动端自定义赛璐璐混合材质与小团队 CI 成本明显高于 Unity 6 LTS URP。仅在项目改为 PC/主机独占且配置专职 TA 与大团队时，才重新评估 UE5。</p>
+  </section>
+
+  <!-- Section 3: Overall Architecture -->
+  <section class="sec">
+    <span class="sec-num">SECTION 03 · OVERALL ARCHITECTURE</span>
+    <h2>总体架构</h2>
+    <p class="measure">采用<strong>单向依赖分层架构 + asmdef 物理隔离</strong>：下层禁止引用上层，模块间通过轻量 struct <code>EventBus</code> 解耦通信；<code>Learning</code> 层保持纯 C# 无 MonoBehaviour 依赖，可在不启动场景的情况下完成全部 EditMode 单元测试。</p>
+
+    <figure>
+      <div class="fig-title">分层软件架构与单向依赖关系（自下而上构建）</div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 420" width="100%" role="img" aria-label="光之积木岛六层软件架构图">
+          <!-- Layer 6: Content (Top) -->
+          <rect x="20" y="16" width="680" height="52" rx="5" fill="#ECEAF5" stroke="#3C3268" stroke-width="1.8"/>
+          <text x="36" y="38" fill="#3C3268" font-size="12" font-weight="800" font-family="Syne, sans-serif">CONTENT</text>
+          <text x="36" y="56" fill="#213748" font-size="12" font-family="Noto Sans SC, sans-serif">ScriptableObject 参数配置 · LearningNode JSON 题库 · 海岛分包场景 · 预录配音</text>
+
+          <!-- Layer 5: Presentation -->
+          <rect x="20" y="80" width="680" height="56" rx="5" fill="#FBE9E6" stroke="#D9533F" stroke-width="1.8"/>
+          <text x="36" y="102" fill="#9C2A19" font-size="12" font-weight="800" font-family="Syne, sans-serif">PRESENTATION</text>
+          <rect x="172" y="90" width="158" height="36" rx="4" fill="#FFFFFF" stroke="#D9533F" stroke-width="1.2"/>
+          <text x="251" y="113" text-anchor="middle" fill="#0C1C29" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">Cinemachine 3 相机</text>
+          <rect x="342" y="90" width="176" height="36" rx="4" fill="#FFFFFF" stroke="#D9533F" stroke-width="1.2"/>
+          <text x="430" y="113" text-anchor="middle" fill="#0C1C29" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">UI 3 组件 (扫描/拖拽/开口)</text>
+          <rect x="530" y="90" width="156" height="36" rx="4" fill="#FFFFFF" stroke="#D9533F" stroke-width="1.2"/>
+          <text x="608" y="113" text-anchor="middle" fill="#0C1C29" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">Toon-PBR 渲染与 VFX</text>
+
+          <!-- Layer 4: Learning -->
+          <rect x="20" y="148" width="680" height="56" rx="5" fill="#E0F3F5" stroke="#0B8393" stroke-width="1.8"/>
+          <text x="36" y="170" fill="#065763" font-size="12" font-weight="800" font-family="Syne, sans-serif">LEARNING (纯 C#)</text>
+          <rect x="172" y="158" width="100" height="36" rx="4" fill="#FFFFFF" stroke="#0B8393" stroke-width="1.2"/>
+          <text x="222" y="181" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">LearningSvc</text>
+          <rect x="280" y="158" width="100" height="36" rx="4" fill="#FFFFFF" stroke="#0B8393" stroke-width="1.2"/>
+          <text x="330" y="181" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">QuestionGen</text>
+          <rect x="388" y="158" width="92" height="36" rx="4" fill="#FFFFFF" stroke="#0B8393" stroke-width="1.2"/>
+          <text x="434" y="181" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">HintLadder</text>
+          <rect x="488" y="158" width="98" height="36" rx="4" fill="#FFFFFF" stroke="#0B8393" stroke-width="1.2"/>
+          <text x="537" y="181" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">SoftReview</text>
+          <rect x="594" y="158" width="92" height="36" rx="4" fill="#FFFFFF" stroke="#0B8393" stroke-width="1.2"/>
+          <text x="640" y="181" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">Diary / Voice</text>
+
+          <!-- Layer 3: Systems -->
+          <rect x="20" y="216" width="680" height="62" rx="5" fill="#E6EEF6" stroke="#1F4469" stroke-width="1.8"/>
+          <text x="36" y="238" fill="#1F4469" font-size="12" font-weight="800" font-family="Syne, sans-serif">SYSTEMS</text>
+          <rect x="128" y="226" width="136" height="42" rx="4" fill="#FFFFFF" stroke="#1F4469" stroke-width="1.2"/>
+          <text x="196" y="244" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">4 套底层玩法模板</text>
+          <text x="196" y="260" text-anchor="middle" fill="#445B6E" font-size="10" font-family="Noto Sans SC, sans-serif">Rail · Wheel · FPV · Gather</text>
+          <rect x="276" y="226" width="130" height="42" rx="4" fill="#FFFFFF" stroke="#1F4469" stroke-width="1.2"/>
+          <text x="341" y="244" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">Capsule / Encounter</text>
+          <text x="341" y="260" text-anchor="middle" fill="#445B6E" font-size="10" font-family="Noto Sans SC, sans-serif">胶囊召唤 · 漫游奇遇</text>
+          <rect x="418" y="226" width="130" height="42" rx="4" fill="#FFFFFF" stroke="#1F4469" stroke-width="1.2"/>
+          <text x="483" y="244" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">Life / Safety FSM</text>
+          <text x="483" y="260" text-anchor="middle" fill="#445B6E" font-size="10" font-family="Noto Sans SC, sans-serif">拟人习惯 · 深水四态</text>
+          <rect x="560" y="226" width="126" height="42" rx="4" fill="#FFFFFF" stroke="#1F4469" stroke-width="1.2"/>
+          <text x="623" y="244" text-anchor="middle" fill="#0C1C29" font-size="11.5" font-weight="700" font-family="Noto Sans SC, sans-serif">Weather / Assist</text>
+          <text x="623" y="260" text-anchor="middle" fill="#445B6E" font-size="10" font-family="Noto Sans SC, sans-serif">天气 · 60秒助力事件</text>
+
+          <!-- Layer 2: Core -->
+          <rect x="20" y="290" width="680" height="56" rx="5" fill="#0D2233"/>
+          <text x="36" y="312" fill="#84CFD9" font-size="12" font-weight="800" font-family="Syne, sans-serif">CORE</text>
+          <text x="36" y="332" fill="#E6F1F8" font-size="12" font-family="Noto Sans SC, sans-serif">VContainer (DI) · EventBus (struct) · Save (AES-GCM 双槽) · Addressables · Audio · Input System</text>
+
+          <!-- Layer 1: Platform -->
+          <rect x="20" y="358" width="680" height="48" rx="5" fill="#FFFFFF" stroke="#0C1C29" stroke-width="1.8"/>
+          <text x="36" y="387" fill="#0C1C29" font-size="12" font-weight="800" font-family="Syne, sans-serif">PLATFORM</text>
+          <text x="160" y="387" fill="#213748" font-size="12" font-family="Noto Sans SC, sans-serif">iOS (iPadOS / Metal / Keychain)   ·   Android (Vulkan / GLES3 / Keystore)   ·   PC / 手柄</text>
+
+          <!-- Dependency indicator label -->
+          <text x="700" y="416" text-anchor="end" fill="#445B6E" font-size="11" font-family="Noto Sans SC, sans-serif">依赖方向：上层可依赖下层 · 下层严禁反向引用上层 · 跨模块通信走 EventBus</text>
+        </svg>
+      </div>
+      <figcaption>六层架构职责清晰，Learning 与状态机层可直接被 EditMode 单测驱动；Presentation 与 Content 支持按版本热更替换。</figcaption>
+    </figure>
+
+    <div class="code-panel">
+      <span class="code-label">项目目录结构与 asmdef 依赖规则</span>
+<pre>Assets/_Project/
+├── Core/            <span class="jc">// asmdef: Island.Core (无内部依赖) — DI、EventBus、Save、Addressables、Audio、Input</span>
+├── Systems/         <span class="jc">// asmdef: Island.Systems → Core — 4 套玩法模板、Capsule、Encounter、Life、Safety、Weather</span>
+├── Learning/        <span class="jc">// asmdef: Island.Learning → Core (纯 C#，noEngineReferences 兼容设计) — 题库、提示、复习、日记</span>
+├── Gameplay/        <span class="jc">// asmdef: Island.Gameplay → Core, Systems, Learning — PlayerController、具体载具、NPC 触发器</span>
+├── UI/              <span class="jc">// asmdef: Island.UI → Core, Learning — ScannerEye、DragTray、VoiceCapsule、家长端、HUD</span>
+├── Rendering/       <span class="jc">// asmdef: Island.Rendering → Core — Toon-PBR Shader、草浪 Instancing、画质降级器</span>
+├── Content/         <span class="jc">// ScriptableObject 配置、JSON 题库、Prefabs、V0.5–V3.0 分包场景、预录配音</span>
+└── Tests/
+    ├── EditMode/    <span class="jc">// asmdef: Island.Tests.EditMode → Learning, Core, Systems (纯逻辑与状态机单测)</span>
+    └── PlayMode/    <span class="jc">// asmdef: Island.Tests.PlayMode → 全部运行时模块 (冒烟与性能基准)</span></pre>
+    </div>
+  </section>
+
+  <!-- Section 4: Rendering Pipeline Implementation -->
+  <section class="sec">
+    <span class="sec-num">SECTION 04 · RENDERING PIPELINE</span>
+    <h2>渲染管线实现</h2>
+    <p class="measure">围绕 <strong>Hybrid Toon-PBR</strong> 实现“新海诚写实大气 + 鸟山明赛璐璐轮廓叠加轻 PBR 烤漆”的分层视觉效果，严格杜绝全屏幕 raymarch 体积云、真毛发与全分辨率 SSR 等平板杀手特性。</p>
+
+    <div class="cols-2" style="margin-top: 16px;">
+      <div class="open-item">
+        <h3>核心着色与环境实现要点</h3>
+        <ul>
+          <li><strong>Hybrid Toon-PBR 着色</strong>：基于 URP Shader Graph Custom Function + HLSL。漫反射使用 2 阶 Ramp 阶梯着色保证干净动画块面；镜面高光与金属反射走简化 PBR（Metallic / Roughness + 环境球谐），叠加战损划痕 Mask 与柔和 Rim Light 轮廓光。</li>
+          <li><strong>角色与机械描边</strong>：采用 <strong>Inverted Hull</strong>（背面法线外扩 Pass），顶点色控制描边粗细；LOD1 以上自动剔除描边 Pass，控制远景 Overdraw。</li>
+          <li><strong>程序天空与云片</strong>：风格化渐变大气天空 + 面向镜头的 <strong>卡片云（Billboard/曲面云片）+ 滚动噪声边缘溶解</strong>，严禁移动端使用重度 raymarch 体积云。</li>
+        </ul>
+      </div>
+      <div class="open-item coral">
+        <h3>水体、草浪、动物与拍照模式</h3>
+        <ul>
+          <li><strong>浅深渐变水体</strong>：通过 <code>_CameraDepthTexture</code> 采样水深，插值清澈青绿（浅滩）至暗蓝（深水警戒带），配合双层平移焦散贴图与海岸泡沫；移动端关闭全分辨率 SSR。</li>
+          <li><strong>大面积草浪</strong>：使用 <code>Graphics.RenderMeshIndirect</code> 批量实例化低面草片 + 顶点风场正弦摆动，按视距分簇裁剪（同屏 ≤ 120k 草片）。</li>
+          <li><strong>动物与微距拍照</strong>：动物禁用根状毛发，采用减面色块 + Fresnel / 2 层轻 Shell 柔边。进入望远镜、潜水或日记拍照时，平滑混合至 <strong>Photo Volume Profile</strong>（开启轻量 DoF 景深与更高采样反射）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="code-panel" style="margin-top: 18px;">
+      <span class="code-label">HLSL 伪代码 · HybridToonPBR_Fragment（Ramp 漫反射 + PBR 高光 + 战损 + Rim）</span>
+<pre><span class="jc">// 输入：N 法线, L 主光方向, V 视线方向, baseColor, metallic, roughness, wearMask</span>
+float NdotL = dot(N, L) * <span class="jn">0.5</span> + <span class="jn">0.5</span>;
+float ramp  = smoothstep(_RampThreshold - _RampSmooth, _RampThreshold + _RampSmooth, NdotL);
+float3 shadowTint = lerp(_ShadowColor.rgb, float3(<span class="jn">1</span>,<span class="jn">1</span>,<span class="jn">1</span>), ramp);
+
+<span class="jc">// 战损 Mask 暴露底漆金属与更高粗糙度</span>
+float finalMetal = saturate(metallic + wearMask * _WearMetalBoost);
+float finalRough = saturate(roughness + wearMask * _WearRoughBoost);
+float3 albedo    = lerp(baseColor, _UndercoatColor.rgb, wearMask * <span class="jn">0.7</span>);
+
+<span class="jc">// 简化 PBR GGX 高光 + 漫反射 Ramp 合成</span>
+float3 diffuse   = albedo * (<span class="jn">1.0</span> - finalMetal) * shadowTint * _MainLightColor.rgb * atten;
+float3 specular  = EvalMinimalBRDF_Specular(N, V, L, albedo, finalMetal, finalRough) * ramp;
+
+<span class="jc">// 柔和边缘光（提升赛璐璐通透感）</span>
+float rim = pow(<span class="jn">1.0</span> - saturate(dot(N, V)), _RimPower) * _RimStrength * saturate(NdotL + <span class="jn">0.2</span>);
+float3 finalColor = diffuse + specular + _RimColor.rgb * rim + SampleSH(N) * albedo * _AmbientScale;</pre>
+    </div>
+
+    <div class="table-wrap" style="margin-top: 22px;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 17%;">画质参数项</th>
+            <th style="width: 17%;">Low（旧平板/降级）</th>
+            <th style="width: 17%;">Med（基准推荐）</th>
+            <th style="width: 17%;">High（高端平板/PC）</th>
+            <th style="width: 32%;">动态发热降级顺序与监测</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>渲染分辨率缩放</td>
+            <td>0.80×（UI 100%）</td>
+            <td>1.00×</td>
+            <td>1.00×（PC 最高 1.25×）</td>
+            <td><strong>第 3 步触发</strong>：连续 10s 低于 42fps 时平滑降至 0.80×。</td>
+          </tr>
+          <tr>
+            <td>阴影距离与级联</td>
+            <td>25m · 1 Cascade</td>
+            <td>45m · 2 Cascades</td>
+            <td>70m · 2–4 Cascades</td>
+            <td><strong>第 2 步触发</strong>：热警告时阴影距离直接减半，关闭次要物体投射。</td>
+          </tr>
+          <tr>
+            <td>DoF / 抗锯齿</td>
+            <td>关闭 DoF · 无/FXAA</td>
+            <td>仅拍照开 DoF · FXAA</td>
+            <td>拍照 DoF · SMAA</td>
+            <td><strong>第 1 步触发</strong>：最先关闭景深 DoF 与高开销抗锯齿。</td>
+          </tr>
+          <tr>
+            <td>草浪同屏密度</td>
+            <td>≤ 50k 草片</td>
+            <td>≤ 90k 草片</td>
+            <td>≤ 120k 草片</td>
+            <td>通过 RenderMeshIndirect 距离裁剪系数平滑缩放。</td>
+          </tr>
+          <tr>
+            <td>角色描边与动物 LOD</td>
+            <td>LOD0 保留描边</td>
+            <td>LOD0 保留，LOD1+ 剔除</td>
+            <td>LOD0–1 保留</td>
+            <td>Android 走 <strong>Adaptive Performance</strong>；iOS 走 <strong>帧时滑动窗口监测</strong>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 5: Gameplay Systems Implementation -->
+  <section class="sec">
+    <span class="sec-num">SECTION 05 · GAMEPLAY SYSTEMS</span>
+    <h2>玩法系统实现</h2>
+    <p class="measure">4 套底层模板统一实现 <code>IVehicle</code>、<code>IFpvAnchor</code>、<code>IGatherable</code> 等契约；具体场景仅需装配预制体与 ScriptableObject 参数表，大幅降低 V2.0/V3.0 扩充成本。</p>
+
+    <div class="cols-2" style="margin-top: 18px;">
+      <div class="open-item">
+        <h3>模板 1：<code>RailVehicle</code>（过山车 / 蒸汽火车）</h3>
+        <ul>
+          <li><strong>职责</strong>：沿样条轨道平滑行驶，处理站点停靠、鸣笛与视角切换。</li>
+          <li><strong>关键算法</strong>：基于 Unity Splines 弧长参数 <code>t</code> 等距采样位置与切线；速度采用重力近似曲线 <code>v += (-g * sin(slope) - drag * v) * dt</code> 并钳制上下限，叠加坡角相机阻尼。</li>
+          <li><strong>参数 SO 字段</strong>：<code>SplineId</code>、<code>MaxSpeed</code>、<code>CruiseSpeed</code>、<code>GravityFactor</code>、<code>StationStopIndices[]</code>、<code>CanPlayerThrottle</code>。</li>
+          <li><strong>复用玩法</strong>：海湾过山车（V1.0，自动冲坡+欢呼喇叭）、跨海蒸汽火车（V2.0，手控拉杆+站牌触发）。</li>
+        </ul>
+      </div>
+      <div class="open-item coral">
+        <h3>模板 2：<code>WheeledVehicle</code>（越野 / 消防 / 拖拉机）</h3>
+        <ul>
+          <li><strong>职责</strong>：提供轻快、永不挫败的儿童向地面驾驶手感与唯一专属技能。</li>
+          <li><strong>关键算法</strong>：自研 <strong>4 点射线悬挂 Arcade 模型</strong>（弹簧阻尼支撑 + 坡面法线对齐），禁用 <code>WheelCollider</code>；车身倾角 &gt; 65° 持续 1.5s 启动自动扶正，持续卡死/侧翻 4s 弹出泡泡救援。</li>
+          <li><strong>参数 SO 字段</strong>：<code>SuspensionRestLength</code>、<code>SpringStiffness</code>、<code>MaxForwardSpeed</code>、<code>TurnRateCurve</code>、<code>AbilityPrefab</code>。</li>
+          <li><strong>复用玩法</strong>：复古越野车（喇叭/跳跃）、消防车（水炮灭火）、农用拖拉机（自动对行耕收）。</li>
+        </ul>
+      </div>
+      <div class="open-item">
+        <h3>模板 3：<code>FpvRig</code>（统一第一视角防晕框架）</h3>
+        <ul>
+          <li><strong>职责</strong>：为所有高速、封闭或微距玩法提供低眩晕第一视角容器。</li>
+          <li><strong>关键算法</strong>：强制绑定<strong>固定前景参照物挂点</strong>（双手/车把/压杆/镜框/窗框）；FOV 锁定 <code>60°–70°</code> 禁大幅拉缩；地平线 roll 角严格限制 <code>≤ 8°</code>；加速施加低通滤波阻尼；随时可一键切回第三人称。</li>
+          <li><strong>参数 SO 字段</strong>：<code>AnchorPrefab</code>、<code>LockedFov</code>、<code>MaxRollDeg</code>、<code>MotionDamping</code>、<code>AllowThirdPersonToggle</code>。</li>
+          <li><strong>复用玩法</strong>：滑草车把（V0.5）、过山车压杆（V1.0）、潜水镜/挖机玻舱/飞机座舱（V2.0）、天文望远镜（V3.0）。</li>
+        </ul>
+      </div>
+      <div class="open-item neutral">
+        <h3>模板 4：<code>Gatherable</code>（轻量化采集与挖掘）</h3>
+        <ul>
+          <li><strong>职责</strong>：统一驱动所有“发现—交互—收集—图鉴入库”点位，禁用实时体素地形。</li>
+          <li><strong>关键算法</strong>：四态状态机 <code>Idle → Digging → Revealed → Collected</code>；挖掘过程驱动进度环 + 贴花坑洼切换 + 粒子飞溅，成功后发出 <code>ItemCollectedEvent</code> 写入背包与扫描眼图鉴。</li>
+          <li><strong>参数 SO 字段</strong>：<code>ItemId</code>、<code>InteractionDuration</code>、<code>DecalStages[]</code>、<code>BurstVfx</code>、<code>LinkedLearningNodeId</code>、<code>RespawnCooldown</code>。</li>
+          <li><strong>复用玩法</strong>：沙滩预设沙堆找贝壳（V1.0）、农场果蔬采摘（V3.0）、潮汐洞穴敲化石（V3.0）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="code-panel" style="margin-top: 18px;">
+      <span class="code-label">核心 C# 契约接口（Island.Systems）</span>
+<pre><span class="jk">public interface</span> IVehicle
+{
+    <span class="jk">string</span> VehicleId { <span class="jk">get</span>; }
+    VehicleState State { <span class="jk">get</span>; }
+    <span class="jk">void</span> Enter(Transform rider);
+    <span class="jk">void</span> Exit(Vector3 safeExitPos);
+    <span class="jk">void</span> TriggerPrimaryAbility();      <span class="jc">// 唯一专属技能键</span>
+    <span class="jk">void</span> RecoverToSafePoint();         <span class="jc">// 4 秒卡死泡泡救援</span>
+}
+
+<span class="jk">public interface</span> IVehicleAbility
+{
+    <span class="jk">string</span> AbilityIconKey { <span class="jk">get</span>; }
+    <span class="jk">bool</span> CanExecute();
+    <span class="jk">void</span> Execute(IVehicle owner);      <span class="jc">// 喇叭跳跃 / 水炮灭火 / 自动耕作</span>
+}
+
+<span class="jk">public sealed class</span> RailVehicleConfig : ScriptableObject
+{
+    <span class="jk">public string</span> splineId;
+    <span class="jk">public float</span> maxSpeed = <span class="jn">16f</span>;
+    <span class="jk">public float</span> cruiseSpeed = <span class="jn">8f</span>;
+    <span class="jk">public float</span> gravityFactor = <span class="jn">9.8f</span>;
+    <span class="jk">public int</span>[] stationStopIndices;
+    <span class="jk">public bool</span> canPlayerThrottle;
+}
+
+<span class="jk">public interface</span> IFpvAnchor
+{
+    Transform AnchorRoot { <span class="jk">get</span>; }      <span class="jc">// 固定前景参照物挂点</span>
+    <span class="jk">float</span> LockedFov { <span class="jk">get</span>; }           <span class="jc">// 60°–70°</span>
+    <span class="jk">float</span> MaxRollDeg { <span class="jk">get</span>; }          <span class="jc">// ≤ 8°</span>
+    <span class="jk">void</span> SetActive(<span class="jk">bool</span> visible);
+}
+
+<span class="jk">public interface</span> IGatherable
+{
+    GatherState State { <span class="jk">get</span>; }         <span class="jc">// Idle → Digging → Revealed → Collected</span>
+    <span class="jk">bool</span> TryAdvanceInteract(<span class="jk">float</span> dt);
+    <span class="jk">void</span> ResetNode();
+}
+
+<span class="jk">public interface</span> ISuppressScope : IDisposable { } <span class="jc">// using 块内静默生活提醒与随机奇遇</span></pre>
+    </div>
+
+    <div class="cols-2" style="margin-top: 20px;">
+      <div class="open-item">
+        <h3>其他支撑系统实现规则</h3>
+        <ul>
+          <li><strong><code>PlayerController</code></strong>：基于 <code>CharacterController</code> 运动学驱动，配合坡度滑落保护、台阶高度平滑与越肩智能回正。</li>
+          <li><strong><code>CapsuleService</code></strong>：校验 <code>unlockedCapsules</code> 列表 → 投掷前执行 <code>Physics.CheckBox</code> 平坦空地检测（障碍则自动平移至最近合法点）→ 播白烟粒子并实例化载具。</li>
+          <li><strong><code>EncounterDirector</code></strong>：冷却计时 180–300s；仅在无 <code>SuppressScope</code> 时触发；沿玩家朝向前方 25–40m 执行 <code>NavMesh.SamplePosition</code>（海域奇遇走水深表），放置彩虹海豚/气球/求助小蟹。</li>
+        </ul>
+      </div>
+      <div class="open-item coral">
+        <h3>状态机阈值：<code>Life</code> · <code>Safety</code> · <code>Weather</code> · <code>Assist</code></h3>
+        <ul>
+          <li><strong><code>LifeStateMachine</code></strong>：饱食/精力为<strong>隐藏数值</strong>，永不渲染进度条；低于 30% 且未处于 <code>SuppressScope</code> 时，仅向 EventBus 发布“胸口灯转橙/金属哈欠/小金毛叼碗”表现事件。</li>
+          <li><strong><code>SafetyStateMachine</code>（深水四态）</strong>：依据水深采样与装备标记 <code>hasDivingGear</code>：<code>S0 浅滩</code>（&lt;0.6m）→ <code>S1 浮标预警</code>（0.6–0.9m，响铃提示）→ <code>S2 涉深警报</code>（0.9–1.3m 且无装备，水色变暗+急吠+移速×0.55）→ <code>S3 救生圈回推</code>（≥1.3m 且无装备，自动弹回 S0 并播口诀）。穿齐潜水装备则豁免 S2/S3 并切入珊瑚礁下潜态。</li>
+          <li><strong><code>WeatherService</code> &amp; <code>HeroAssistEvent</code></strong>：V1.0 仅实装<code>晴/雨</code>两态联动穿衣；V3.0 扩展气象站预报。V2.0 实装 <code>HeroAssistEvent</code>（光能满 100 触发 60s 轻救援）。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Learning Engine & Voice -->
+  <section class="sec">
+    <span class="sec-num">SECTION 06 · LEARNING ENGINE &amp; VOICE</span>
+    <h2>学习引擎与语音</h2>
+    <p class="measure">学习逻辑彻底脱离场景与 MonoBehaviour，由纯 C# 服务 <code>LearningService</code> 驱动；单次互动遵循“触发 → 生成 → 微组件交互 → 判定 → 阶梯提示或奖励 → 软性重练与日记写入”闭环。</p>
+
+    <figure>
+      <div class="fig-title">学习引擎运行时数据流（支持全离线 EditMode 单元测试）</div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 300" width="100%" role="img" aria-label="学习引擎运行时数据流示意图">
+          <defs>
+            <marker id="ld-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0B8393"/>
+            </marker>
+            <marker id="ld-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#D9533F"/>
+            </marker>
+          </defs>
+
+          <!-- Top Row -->
+          <rect x="16" y="34" width="102" height="58" rx="5" fill="#FFFFFF" stroke="#0C1C29" stroke-width="1.8"/>
+          <text x="67" y="59" text-anchor="middle" fill="#0C1C29" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">Trigger</text>
+          <text x="67" y="77" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Noto Sans SC, sans-serif">场景交互触发</text>
+          <line x1="118" y1="63" x2="140" y2="63" stroke="#0B8393" stroke-width="2" marker-end="url(#ld-t)"/>
+
+          <rect x="146" y="34" width="128" height="58" rx="5" fill="#0B8393"/>
+          <text x="210" y="59" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">LearningService</text>
+          <text x="210" y="77" text-anchor="middle" fill="#E3F5F8" font-size="10.5" font-family="Noto Sans SC, sans-serif">读 JSON · 按档分流</text>
+          <line x1="274" y1="63" x2="296" y2="63" stroke="#0B8393" stroke-width="2" marker-end="url(#ld-t)"/>
+
+          <rect x="302" y="34" width="132" height="58" rx="5" fill="#FFFFFF" stroke="#0B8393" stroke-width="1.8"/>
+          <text x="368" y="59" text-anchor="middle" fill="#065763" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">QuestionGenerator</text>
+          <text x="368" y="77" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Noto Sans SC, sans-serif">参数随机实例化</text>
+          <line x1="434" y1="63" x2="456" y2="63" stroke="#0B8393" stroke-width="2" marker-end="url(#ld-t)"/>
+
+          <rect x="462" y="34" width="124" height="58" rx="5" fill="#FBE9E6" stroke="#D9533F" stroke-width="1.8"/>
+          <text x="524" y="59" text-anchor="middle" fill="#9C2A19" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">UI 3 微组件</text>
+          <text x="524" y="77" text-anchor="middle" fill="#213748" font-size="10" font-family="Noto Sans SC, sans-serif">扫描/拖拽/开口胶囊</text>
+          <line x1="586" y1="63" x2="608" y2="63" stroke="#0B8393" stroke-width="2" marker-end="url(#ld-t)"/>
+
+          <rect x="614" y="34" width="90" height="58" rx="5" fill="#0D2233"/>
+          <text x="659" y="59" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">Judge</text>
+          <text x="659" y="77" text-anchor="middle" fill="#BDD1E0" font-size="10.5" font-family="Noto Sans SC, sans-serif">无红叉判定</text>
+
+          <!-- Down arrows from Judge -->
+          <path d="M 638 92 L 638 128 L 210 128 L 210 156" fill="none" stroke="#D9533F" stroke-width="2" marker-end="url(#ld-c)"/>
+          <text x="415" y="120" text-anchor="middle" fill="#9C2A19" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">未命中 / 超 6s 犹豫</text>
+
+          <path d="M 678 92 L 678 156" fill="none" stroke="#0B8393" stroke-width="2" marker-end="url(#ld-t)"/>
+          <text x="664" y="142" text-anchor="end" fill="#065763" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">命中</text>
+
+          <!-- Bottom Row -->
+          <rect x="110" y="164" width="200" height="62" rx="5" fill="#FBF1EF" stroke="#D9533F" stroke-width="1.8"/>
+          <text x="210" y="190" text-anchor="middle" fill="#9C2A19" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">HintLadder 阶梯提示</text>
+          <text x="210" y="210" text-anchor="middle" fill="#213748" font-size="10.5" font-family="Noto Sans SC, sans-serif">第1次 glow 亮起 · 第2次小金毛示范</text>
+
+          <line x1="310" y1="195" x2="348" y2="195" stroke="#0B8393" stroke-width="2" marker-end="url(#ld-t)"/>
+
+          <rect x="356" y="164" width="168" height="62" rx="5" fill="#E0F3F5" stroke="#0B8393" stroke-width="1.8"/>
+          <text x="440" y="190" text-anchor="middle" fill="#065763" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">SoftReviewQueue</text>
+          <text x="440" y="210" text-anchor="middle" fill="#213748" font-size="10.5" font-family="Noto Sans SC, sans-serif">Leitner 3 盒 (1/2/4 天)</text>
+
+          <rect x="540" y="164" width="164" height="62" rx="5" fill="#0D2233"/>
+          <text x="622" y="190" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">Reward + DiarySvc</text>
+          <text x="622" y="210" text-anchor="middle" fill="#BDD1E0" font-size="10.5" font-family="Noto Sans SC, sans-serif">发星/能量 · 记录日记快照</text>
+
+          <!-- Save bar -->
+          <path d="M 440 226 L 440 250 M 622 226 L 622 250" stroke="#0C1C29" stroke-width="1.8"/>
+          <rect x="260" y="250" width="444" height="36" rx="4" fill="#FFFFFF" stroke="#0C1C29" stroke-width="1.8"/>
+          <text x="482" y="273" text-anchor="middle" fill="#0C1C29" font-size="12" font-weight="700" font-family="Noto Sans SC, sans-serif">SaveService · 双槽位 AES-GCM 加密写入本地 JSON</text>
+
+          <!-- Retry loop back from HintLadder to UI -->
+          <path d="M 110 195 L 67 195 L 67 104" fill="none" stroke="#D9533F" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ld-c)"/>
+          <text x="72" y="150" fill="#9C2A19" font-size="10" font-family="Noto Sans SC, sans-serif">温和重试</text>
+        </svg>
+      </div>
+      <figcaption>HintLadder 与 SoftReviewQueue 保证孩子绝不卡死在题目上，且需要巩固的词句会按 1/2/4 天间隔在其他场景自然重逢。</figcaption>
+    </figure>
+
+    <div class="cols-2" style="margin-top: 14px;">
+      <div class="code-panel">
+        <span class="code-label">核心学习服务签名与 Leitner 3 盒规则</span>
+<pre><span class="jk">public interface</span> ILearningService
+{
+    QuestionInstance BuildNext(<span class="jk">string</span> nodeId, DifficultyTier tier);
+    JudgeResult SubmitAnswer(QuestionInstance q, AnswerPayload input);
+    <span class="jk">string</span> PeekHint(QuestionInstance q, <span class="jk">int</span> missCount); <span class="jc">// 1: glow, 2: dog_demo</span>
+}
+
+<span class="jk">public sealed class</span> QuestionInstance
+{
+    <span class="jk">public string</span> NodeId, PromptText, PromptVoiceKey;
+    <span class="jk">public string</span>[] Choices, AcceptKeywords;
+    <span class="jk">public float</span> FuzzyThreshold;
+    <span class="jk">public int</span> AttemptCount;
+}
+
+<span class="jc">// SoftReviewQueue（简化 Leitner 3 盒）：</span>
+<span class="jc">// Box 1 → nextShowDay +1  | 一次命中升 Box 2</span>
+<span class="jc">// Box 2 → nextShowDay +2  | 一次命中升 Box 3</span>
+<span class="jc">// Box 3 → nextShowDay +4  | 未命中或走示范退回 Box 1</span></pre>
+      </div>
+      <div class="code-panel coral">
+        <span class="code-label">扩展后的 LearningNode.json（兼容 GDD V1.3 Schema 01）</span>
+<pre>{
+  <span class="jk">"version"</span>: <span class="jn">2</span>,
+  <span class="jk">"nodeId"</span>: <span class="js">"tower_takeoff_en_01"</span>,
+  <span class="jk">"zone"</span>: <span class="js">"lighthouse_airstrip"</span>,
+  <span class="jk">"subject"</span>: <span class="js">"english"</span>,
+  <span class="jk">"uiComponent"</span>: <span class="js">"voice_capsule"</span>,
+  <span class="jk">"assets"</span>: { <span class="jk">"voice"</span>: <span class="js">"vo_en_tower_ready"</span> },
+  <span class="jk">"acceptKeywords"</span>: [<span class="js">"ready"</span>, <span class="js">"go"</span>, <span class="js">"takeoff"</span>],
+  <span class="jk">"fuzzyThreshold"</span>: <span class="jn">0.62</span>,
+  <span class="jk">"tier"</span>: {
+    <span class="jk">"starter_6_7"</span>: { <span class="jk">"promptVoice"</span>: <span class="js">"vo_en_s01"</span>, <span class="jk">"fallbackChoices"</span>: <span class="jn">2</span> },
+    <span class="jk">"advanced_8_10"</span>: { <span class="jk">"promptVoice"</span>: <span class="js">"vo_en_a01"</span>, <span class="jk">"fallbackChoices"</span>: <span class="jn">3</span> }
+  },
+  <span class="jk">"hintLadder"</span>: [<span class="js">"glow_target"</span>, <span class="js">"dog_fetch_demo"</span>],
+  <span class="jk">"reward"</span>: { <span class="jk">"star"</span>: <span class="jn">2</span>, <span class="jk">"energy"</span>: <span class="jn">20</span>, <span class="jk">"diaryTag"</span>: <span class="js">"完成塔台英语起飞"</span> }
+}</pre>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 18px;">
+      <strong>端侧语音识别（sherpa-onnx）与隐私处理流程：</strong>
+      <ol style="margin-top: 6px; margin-bottom: 0;">
+        <li><strong>权限前置</strong>：仅在家长端明确同意后才向系统申请麦克风权限；未授权或设备无麦克风时自动切换“听示范点选跟读”兜底按钮。</li>
+        <li><strong>内存环形缓冲</strong>：采集音频仅写入内存 RingBuffer（≤ 5 秒），推理完毕即刻覆写清零，<strong>严禁落盘保存或上传任何音频与儿童声纹</strong>。</li>
+        <li><strong>轻量关键词 + 模糊匹配</strong>：按学科语境加载中/英轻量模型，输出文本后执行音近词/编辑距离模糊匹配（阈值由 JSON <code>fuzzyThreshold</code> 动态调整，兼容 6 岁奶音）。</li>
+        <li><strong>全预录配音</strong>：所有引导与朗读统一使用预录高质量童声/成人旁白，<strong>不使用在线 TTS</strong>。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Section 7: Data, Save, Hot-Update & Compliance (Full-bleed Dark Band) -->
+  <section class="full-band">
+    <span class="sec-num">SECTION 07 · DATA, UPDATES, COMPLIANCE &amp; PARENT END</span>
+    <h2>数据、存档、热更与合规</h2>
+    <p class="measure">V1.0 坚持<strong>离线优先、无账号、无自有业务服务器</strong>以压低成本与合规风险；题库增量更新与家长端护眼收尾均在首版就位。</p>
+
+    <div class="band-grid">
+      <div class="band-col">
+        <h3>本地加密存档与双槽位容错</h3>
+        <p>进度数据序列化为本地 JSON，使用 <strong>AES-GCM</strong> 加密并附带认证标签；密钥分别托管于 <strong>iOS Keychain / Android Keystore</strong>。写入采用 <strong>A/B 双槽位原子切换</strong>（先写备用槽 + 校验成功后再更新索引指针），防止突然断电或强退导致坏档。日记截图由独立低开销 RenderTexture 导出本地 JPG，<strong>仅保留最近 14 天</strong>并自动清理过期文件。</p>
+      </div>
+      <div class="band-col">
+        <h3>Addressables 分包规划与题库热更</h3>
+        <ul>
+          <li><strong>Base 主包（≤ 1.2GB）</strong>：小屋街口、集市、翡翠山坡（滑草+过山车）、沙滩、越野车、波比与小金毛、核心语音。</li>
+          <li><strong>V2 Ocean 分包</strong>：跨海火车、消防站、工地挖机、潜水珊瑚、灯塔飞机与麦芽主角，玩家点击入口时按需下载。</li>
+          <li><strong>V3 Sky 分包</strong>：牧场、动物微距、天文气象、化石洞与其余 2 位主角。</li>
+          <li><strong>远程题库 catalog</strong>：仅将 JSON 题库与新增配音放至 CDN，支持无发版增量纠错与新词上线。</li>
+        </ul>
+      </div>
+      <div class="band-col">
+        <h3>儿童隐私与上架合规清单</h3>
+        <ul>
+          <li><strong>隐私法规</strong>：严格落实《个人信息保护法》《儿童个人信息网络保护规定》，明示无个人敏感信息收集；端侧语音零留存。</li>
+          <li><strong>商店政策</strong>：满足 <strong>Apple Kids Category</strong> 与 <strong>Google Play Families Policy</strong>——严禁第三方广告与分析 SDK、外部链接及购买入口必须通过家长门（Parental Gate）。</li>
+          <li><strong>匿名遥测</strong>：如后续需要性能统计，仅使用自建匿名指标接口、设家长端开关且<strong>默认关闭</strong>。</li>
+          <li><strong>需法务确认项</strong>：国内商业化上架前须专项评估并落实<strong>游戏版号、软件著作权（软著）以及未成年人防沉迷与实名认证要求</strong>（本技术方案不对具体资质口径下结论）。</li>
+        </ul>
+      </div>
+      <div class="band-col">
+        <h3>前置家长端技术实现（V1.0）</h3>
+        <p><strong>算术家长门</strong>：随机生成两位数乘加/减法验证，连续答错 3 次冷却 30s。<strong>护眼自然收尾流程</strong>：单调计时器达到 <code>limitMinutes - 3</code> 时，通知渲染与音乐平滑切换至<strong>金色日落 → 星空入夜</strong>，触发小金毛打哈欠与波比“回家充电/露营晚安”温和引导，完成当日《海岛探险日记》汇总展示与自动存档，严禁到点粗暴黑屏强退。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 8: Engineering & QA -->
+  <section class="sec">
+    <span class="sec-num">SECTION 08 · ENGINEERING &amp; QUALITY ASSURANCE</span>
+    <h2>工程化与质量保障</h2>
+    <p class="measure">用自动化流水线守住性能、内存与无坏档底线，确保每次合并都不会拖垮中端平板体验。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 15%;">测试类型</th>
+            <th style="width: 21%;">工具 / 环境</th>
+            <th style="width: 34%;">覆盖内容</th>
+            <th style="width: 30%;">量化通过标准</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>EditMode 单元测试</td>
+            <td>Unity Test Framework</td>
+            <td>学习引擎题库生成、HintLadder、SoftReviewQueue、深水/生活状态机、AES-GCM 双槽存档</td>
+            <td>核心逻辑行覆盖率 ≥ 80%，CI 每次提交 100% 通过</td>
+          </tr>
+          <tr>
+            <td>PlayMode 冒烟测试</td>
+            <td>UTF + 真机/CI 无头模式</td>
+            <td>加载主场景、切换全部 V1.0 载具与 FpvRig、执行 60 秒自动漫游路径与胶囊召唤</td>
+            <td>零 Exception / NullRef，场景加载耗时 ≤ 5s</td>
+          </tr>
+          <tr>
+            <td>性能基准测试</td>
+            <td>Unity Profiler + 基准场景</td>
+            <td>固定机位遍历海坡、街口、沙滩与滑草俯冲，自动采集 fps、DrawCall、tris 与 GPU 耗时</td>
+            <td>基准平板 ≥ 45fps，DrawCall ≤ 180，同屏 ≤ 350k tris</td>
+          </tr>
+          <tr>
+            <td>内存与泄漏检查</td>
+            <td>Memory Profiler</td>
+            <td>连续 5 次进出各区域与拍照日记模式，对比托管堆与贴图/RenderTexture 占用</td>
+            <td>峰值 ≤ 1.5GB，循环前后净增长 ≤ 15MB</td>
+          </tr>
+          <tr>
+            <td>儿童可用性测试</td>
+            <td>10 名 6–10 岁真实试玩</td>
+            <td>观察无引导自主滑草、红绿灯等待、微交互理解、第一视角眩晕反应与语音识别成功率</td>
+            <td>1 分钟内上手、零眩晕反馈、含兜底完成率 ≥ 90%</td>
+          </tr>
+          <tr>
+            <td>合规与隐私自检</td>
+            <td>抓包工具 + 静态扫描</td>
+            <td>校验包内无第三方追踪/广告 SDK、麦克风未授权不调用、音频零落盘、家长门不可绕过</td>
+            <td>全部合规检查项 100% 勾选并通过法务复核</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cols-2" style="margin-top: 22px;">
+      <div class="open-item">
+        <h3>Git 分支与 CI 出包流水线</h3>
+        <ol>
+          <li>分支模型：<code>main</code>（发版稳定）← <code>develop</code>（日常集成）← <code>feature/*</code>（短周期任务分支，PR 必须过单测）。</li>
+          <li>CI 触发（GitHub Actions + GameCI 或自建 Jenkins）：PR 自动跑 EditMode + 美术规范校验；每晚定时执行 PlayMode 冒烟 + 性能基准报告归档；Tag 自动出 iOS / Android ASTC 测试包。</li>
+        </ol>
+      </div>
+      <div class="open-item neutral">
+        <h3>美术管线与导入自动校验（AssetPostprocessor）</h3>
+        <ol>
+          <li>制作流：<strong>Blender → Substance Painter → Unity</strong>，统一米制比例与前向 +Z 轴。</li>
+          <li>Editor 校验脚本自动拦截：命名不符规范（<code>SM_/SK_/T_/M_</code>）、超过 GDD 表 1 面数上限、移动端未开启 <strong>ASTC</strong> 贴图压缩、缺少 LOD Group、非 UI 贴图错误勾选 Read/Write。</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 9: Team, Schedule & Risks -->
+  <section class="sec">
+    <span class="sec-num">SECTION 09 · TEAM, ROADMAP &amp; RISKS</span>
+    <h2>团队、排期与风险</h2>
+    <p class="measure"><strong>团队配置建议：</strong>V0.5 核心小组 <strong>4–6 人</strong>（主程 1、玩法程序 1、TA/渲染 1、3D 美术 1–2、策划/教研 1）；通过 V0.5 门禁后，V1.0 扩充至 <strong>8–12 人</strong>（增补场景/动作美术、UI 与 QA/音频统筹），确保产能与品质稳步爬坡。</p>
+
+    <figure>
+      <div class="fig-title">V0.5 核心竖切片八周 Sprint 甘特图（验证渲染帧率、防晕与学习闭环）</div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 280" width="100%" role="img" aria-label="V0.5 八周 Sprint 甘特图">
+          <!-- Vertical Week Grid: x=220..684 => 8 weeks, 58px per week -->
+          <line x1="220" y1="36" x2="220" y2="232" stroke="#C8D6E2" stroke-width="1"/>
+          <line x1="278" y1="36" x2="278" y2="232" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="336" y1="36" x2="336" y2="232" stroke="#C8D6E2" stroke-width="1" stroke-dasharray="4 4"/>
+          <line x1="394" y1="36" x2="394" y2="232" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="452" y1="36" x2="452" y2="232" stroke="#C8D6E2" stroke-width="1" stroke-dasharray="4 4"/>
+          <line x1="510" y1="36" x2="510" y2="232" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="568" y1="36" x2="568" y2="232" stroke="#C8D6E2" stroke-width="1" stroke-dasharray="4 4"/>
+          <line x1="626" y1="36" x2="626" y2="232" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="684" y1="36" x2="684" y2="232" stroke="#C8D6E2" stroke-width="1"/>
+
+          <!-- Week Labels -->
+          <text x="249" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W1</text>
+          <text x="307" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W2</text>
+          <text x="365" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W3</text>
+          <text x="423" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W4</text>
+          <text x="481" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W5</text>
+          <text x="539" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W6</text>
+          <text x="597" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W7</text>
+          <text x="655" y="24" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Syne, sans-serif">W8</text>
+
+          <!-- Task 1: W1-2 -->
+          <text x="208" y="64" text-anchor="end" fill="#0C1C29" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">工程骨架 / CI / Toon-PBR</text>
+          <rect x="220" y="46" width="116" height="28" rx="4" fill="#0D2233"/>
+          <text x="278" y="64" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">W1–W2</text>
+
+          <!-- Task 2: W2-4 -->
+          <text x="208" y="102" text-anchor="end" fill="#0C1C29" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">角色控制 + 相机 + 小屋街口</text>
+          <rect x="278" y="84" width="174" height="28" rx="4" fill="#0B8393"/>
+          <text x="365" y="102" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">W2–W4 白盒与越肩回正</text>
+
+          <!-- Task 3: W3-6 -->
+          <text x="208" y="140" text-anchor="end" fill="#0C1C29" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">滑草 FpvRig + RailVehicle</text>
+          <rect x="336" y="122" width="232" height="28" rx="4" fill="#D9533F"/>
+          <text x="452" y="140" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">W3–W6 防晕框架与样条原型</text>
+
+          <!-- Task 4: W4-7 -->
+          <text x="208" y="178" text-anchor="end" fill="#0C1C29" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">ScannerEye + 学习引擎 + 存档</text>
+          <rect x="394" y="160" width="232" height="28" rx="4" fill="#1F4469"/>
+          <text x="510" y="178" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">W4–W7 单测与加密双槽</text>
+
+          <!-- Task 5: W7-8 -->
+          <text x="208" y="216" text-anchor="end" fill="#0C1C29" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">性能优化 + 儿童试玩 + 门禁</text>
+          <rect x="568" y="198" width="116" height="28" rx="4" fill="#3C3268"/>
+          <text x="626" y="216" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">W7–W8 验收</text>
+          <polygon points="684,205 691,212 684,219 677,212" fill="#D9533F"/>
+
+          <line x1="220" y1="232" x2="684" y2="232" stroke="#0C1C29" stroke-width="1.5"/>
+          <text x="452" y="258" text-anchor="middle" fill="#445B6E" font-size="11.5" font-family="Noto Sans SC, sans-serif">◆ W8 末执行 Go/No-Go 评审：帧率、防晕与上手率任一未达标，则顺延迭代而不启动 V1.0 大规模资产制作</text>
+        </svg>
+      </div>
+      <figcaption>V0.5 并行度紧凑，依靠“白盒先跑通手感 → 美术同步置换”降低返工。</figcaption>
+    </figure>
+
+    <h3 style="margin-top: 26px;">V0.5–V3.0 技术里程碑（周期与 GDD V1.3 严格对齐）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 16%;">阶段</th>
+            <th style="width: 14%;">周期</th>
+            <th style="width: 40%;">核心技术交付</th>
+            <th style="width: 30%;">关键技术验证点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>V0.5 核心竖切片<br><span class="badge b-v05">验证期</span></td>
+            <td class="nowrap">第 1–2 个月<br>（M1–M2）</td>
+            <td>Unity 6 LTS 工程骨架与 CI、Hybrid Toon-PBR Shader、草浪 Instancing、<code>PlayerController</code>、<code>FpvRig</code>（滑草）、<code>RailVehicle</code> 原型、<code>ScannerEye</code>、<code>LearningService</code> 与双槽加密存档</td>
+            <td>中端平板稳跑 ≥45fps；10 名儿童滑草零眩晕；1 分钟自主上手</td>
+          </tr>
+          <tr>
+            <td>V1.0 首发闭环版<br><span class="badge b-v10">上市期</span></td>
+            <td class="nowrap">第 2–5 个月<br>（M2–M5）</td>
+            <td>4 套模板全部上线、<code>WheeledVehicle</code> 越野车 + <code>CapsuleService</code>、<code>DragTray</code> / <code>VoiceCapsule</code>（sherpa-onnx）、深水四态 <code>SafetyStateMachine</code>、晴/雨两态、前置家长端/护眼收尾/《探险日记》、Base 分包与远程题库 catalog</td>
+            <td>首包 ≤1.2GB；微交互平均 ≤30s 且完成率 ≥90%；内存峰值 ≤1.5GB；隐私合规自检通过</td>
+          </tr>
+          <tr>
+            <td>V2.0 海洋工程包<br><span class="badge b-v20">扩展期</span></td>
+            <td class="nowrap">第 5–9 个月<br>（M5–M9）</td>
+            <td>Addressables Ocean 分包、跨海火车（复用 Rail）、消防车水炮与挖机（复用 Wheel/Fpv）、水下焦散与潜水态、小飞机稳态飞行、<code>HeroAssistEvent</code>（60s 轻救援）、麦芽主角</td>
+            <td>新载具 1 分钟上手率 ≥85%；儿童奶音关键词命中（含兜底）≥90%；按需分包零闪退</td>
+          </tr>
+          <tr>
+            <td>V3.0 星空生态包<br><span class="badge b-v30">完整期</span></td>
+            <td class="nowrap">第 9–13 个月<br>（M9–M13）</td>
+            <td>Addressables Sky 分包、牧场拖拉机、动物微距与 Photo DoF 滤镜、天文望远镜与完整 <code>WeatherService</code>、潮汐洞穴 Gatherable 敲化石、其余 2 主角、家长端导入校内同步题库</td>
+            <td>分包热更与题库导入零解析异常；入夜自然护眼收尾率 ≥85%；长时间运行无内存泄漏</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top: 30px;">技术与项目风险登记表</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 18%;">风险项</th>
+            <th style="width: 9%;">影响</th>
+            <th style="width: 9%;">概率</th>
+            <th style="width: 64%;">工程与流程对策</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>平板发热与掉帧</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">高</td>
+            <td>V0.5 起锁基准机真机每日跑性能基准；严格执行 3 档画质 + 3 步动态降级；禁用真毛发/体素地形/raymarch 云。</td>
+          </tr>
+          <tr>
+            <td>儿童奶音 ASR 命中率低</td>
+            <td class="nowrap">中</td>
+            <td class="nowrap">高</td>
+            <td>sherpa-onnx 结合语境小词表与可配编辑距离模糊匹配；永远提供“听示范点选跟读”兜底按钮，保证不卡关。</td>
+          </tr>
+          <tr>
+            <td>第一视角眩晕</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">中</td>
+            <td>强制走 <code>FpvRig</code>（固定前景参照物 + FOV 锁 60–70° + roll ≤8° + 阻尼）；支持一键切第三人称，W7 真童测试验证。</td>
+          </tr>
+          <tr>
+            <td>包体超出 1.2GB 上限</td>
+            <td class="nowrap">中</td>
+            <td class="nowrap">中</td>
+            <td>Addressables 严格拆分 Base / Ocean / Sky；贴图统一 ASTC、音频压缩为 Vorbis；CI 每次出包输出包体体积趋势报告。</td>
+          </tr>
+          <tr>
+            <td>中文字体图集显存暴涨</td>
+            <td class="nowrap">中</td>
+            <td class="nowrap">中</td>
+            <td>仅烘焙 3500 常用字静态 SDF（Noto Sans SC）+ 动态 SDF 按需补字，并在切换大区域时释放动态字形缓存。</td>
+          </tr>
+          <tr>
+            <td>美术产能跟不上多区需求</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">高</td>
+            <td>以 Modular 建筑套件与材质球复用为主；先白盒后置换；V0.5 门禁未过绝不并发制作 V2.0/V3.0 资产。</td>
+          </tr>
+          <tr>
+            <td>版号 / 防沉迷与隐私合规</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">中</td>
+            <td>早期锁定离线无账号、无第三方 SDK 架构以规避隐私风险；国内<strong>版号、软著、防沉迷与实名要求须立项即交法务专项评估</strong>。</td>
+          </tr>
+          <tr>
+            <td>需求范围持续蔓延</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">高</td>
+            <td>以 4 套模板与 V0.5–V3.0 门禁为变更闸口，凡无法通过配置或复用落地的新需求一律顺延至下一扩展包评审。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="doc-foot">
+    <span>《光之积木岛》技术方案 · <strong>TDD V1.0</strong></span>
+    <span>追溯：GDD V1.3 · Unity 6 LTS + URP (Forward+)（2026-12）</span>
+  </footer>
+
+</main>
+</body>
+</html>

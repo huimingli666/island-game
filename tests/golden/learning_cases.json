@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "contract": "LearningService golden cases (Phase A, T03)",
+  "normalization": {
+    "case": "lower",
+    "trim": true,
+    "collapseWhitespace": true,
+    "similarity": "1 - levenshtein(codePoints) / max(len(a), len(b))",
+    "choicePrecedence": ["selectedValues", "text", "choiceIndex"]
+  },
+  "cases": [
+    {
+      "caseId": "gen_apple_starter_seed42",
+      "operation": "buildNext",
+      "input": { "nodeId": "market_buy_apple_01", "tier": "starter_6_7", "seed": 42 },
+      "expected": {
+        "question": {
+          "nodeId": "market_buy_apple_01",
+          "promptText": "苹果 4 元一个，买 1 个，把正好的硬币拖进托盘吧。",
+          "promptVoiceKey": "vo_m_market_buy_apple_s",
+          "choices": [],
+          "acceptKeywords": ["4"],
+          "fuzzyThreshold": 0.85,
+          "attemptCount": 0,
+          "tier": "starter_6_7",
+          "uiComponent": "drag_tray",
+          "params": {
+            "price": 4,
+            "qty": 1,
+            "mode": "exact_payment",
+            "answer": 4,
+            "coins": [1, 2, 5]
+          }
+        }
+      }
+    },
+    {
+      "caseId": "gen_apple_advanced_seed42",
+      "operation": "buildNext",
+      "input": { "nodeId": "market_buy_apple_01", "tier": "advanced_8_10", "seed": 42 },
+      "expected": {
+        "question": {
+          "nodeId": "market_buy_apple_01",
+          "promptText": "苹果 9 元一个，买 3 个，付 50 元，应该找回多少元？",
+          "promptVoiceKey": "vo_m_market_buy_apple_a",
+          "choices": [],
+          "acceptKeywords": ["23"],
+          "fuzzyThreshold": 0.85,
+          "attemptCount": 0,
+          "tier": "advanced_8_10",
+          "uiComponent": "drag_tray",
+          "params": {
+            "price": 9,
+            "qty": 3,
+            "paidAmount": 50,
+            "mode": "make_change_from_50",
+            "answer": 23,
+            "coins": [1, 5, 10]
+          }
+        }
+      }
+    },
+    {
+      "caseId": "gen_excavator_starter_seed7",
+      "operation": "buildNext",
+      "input": { "nodeId": "construction_excavator_count_01", "tier": "starter_6_7", "seed": 7 },
+      "expected": {
+        "question": {
+          "nodeId": "construction_excavator_count_01",
+          "promptText": "数一数，工地上一共有几台挖机？",
+          "promptVoiceKey": "vo_m_construction_excavator_01_s",
+          "choices": ["2", "1"],
+          "acceptKeywords": ["1"],
+          "fuzzyThreshold": 0.9,
+          "attemptCount": 0,
+          "tier": "starter_6_7",
+          "uiComponent": "drag_tray",
+          "params": {
+            "count": 1,
+            "mode": "count_to_choices",
+            "answer": 1
+          }
+        }
+      }
+    },
+    {
+      "caseId": "gen_excavator_advanced_seed99",
+      "operation": "buildNext",
+      "input": { "nodeId": "construction_excavator_count_02", "tier": "advanced_8_10", "seed": 99 },
+      "expected": {
+        "question": {
+          "nodeId": "construction_excavator_count_02",
+          "promptText": "挖机队伍比刚才更长了，数一数一共有几台？",
+          "promptVoiceKey": "vo_m_construction_excavator_02_a",
+          "choices": ["5", "4", "6"],
+          "acceptKeywords": ["5"],
+          "fuzzyThreshold": 0.9,
+          "attemptCount": 0,
+          "tier": "advanced_8_10",
+          "uiComponent": "drag_tray",
+          "params": {
+            "count": 5,
+            "mode": "count_to_choices",
+            "answer": 5
+          }
+        }
+      }
+    },
+    {
+      "caseId": "gen_tower_advanced_seed5",
+      "operation": "buildNext",
+      "input": { "nodeId": "tower_takeoff_en_01", "tier": "advanced_8_10", "seed": 5 },
+      "expected": {
+        "question": {
+          "nodeId": "tower_takeoff_en_01",
+          "promptText": "听塔台指令，完整地说出起飞口令：Ready, go, takeoff!",
+          "promptVoiceKey": "vo_en_a01",
+          "choices": ["ready", "go", "takeoff"],
+          "acceptKeywords": ["ready", "go", "takeoff"],
+          "fuzzyThreshold": 0.62,
+          "attemptCount": 0,
+          "tier": "advanced_8_10",
+          "uiComponent": "voice_capsule",
+          "params": {}
+        }
+      }
+    },
+    {
+      "caseId": "gen_pinyin_starter_seed5",
+      "operation": "buildNext",
+      "input": { "nodeId": "market_apple_pinyin_01", "tier": "starter_6_7", "seed": 5 },
+      "expected": {
+        "question": {
+          "nodeId": "market_apple_pinyin_01",
+          "promptText": "听一听拼音，找到对应的事物：píng guǒ。",
+          "promptVoiceKey": "vo_py_market_apple_s",
+          "choices": ["píng guǒ", "xiāng jiāo"],
+          "acceptKeywords": ["pingguo", "pinguo", "píng guǒ", "ping guo"],
+          "fuzzyThreshold": 0.7,
+          "attemptCount": 0,
+          "tier": "starter_6_7",
+          "uiComponent": "scanner",
+          "params": {}
+        }
+      }
+    },
+    {
+      "caseId": "answer_math_exact_payment_hit",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "market_buy_apple_01",
+        "promptText": "苹果 4 元一个，买 1 个，把正好的硬币拖进托盘吧。",
+        "promptVoiceKey": "vo_m_market_buy_apple_s",
+        "choices": [],
+        "acceptKeywords": ["4"],
+        "fuzzyThreshold": 0.85,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "drag_tray",
+        "params": {
+          "price": 4,
+          "qty": 1,
+          "mode": "exact_payment",
+          "answer": 4,
+          "coins": [1, 2, 5]
+        }
+      },
+      "input": { "selectedValues": [2, 2] },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": null,
+        "similarity": 1,
+        "hint": null,
+        "missCount": 0,
+        "reward": { "star": 2, "energy": 15, "diaryTag": "学会买东西找零" }
+      }
+    },
+    {
+      "caseId": "answer_math_change_miss",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "market_buy_apple_01",
+        "promptText": "苹果 9 元一个，买 3 个，付 50 元，应该找回多少元？",
+        "promptVoiceKey": "vo_m_market_buy_apple_a",
+        "choices": [],
+        "acceptKeywords": ["23"],
+        "fuzzyThreshold": 0.85,
+        "attemptCount": 0,
+        "tier": "advanced_8_10",
+        "uiComponent": "drag_tray",
+        "params": {
+          "price": 9,
+          "qty": 3,
+          "paidAmount": 50,
+          "mode": "make_change_from_50",
+          "answer": 23,
+          "coins": [1, 5, 10]
+        }
+      },
+      "input": { "selectedValues": [10, 5, 5] },
+      "expected": {
+        "correct": false,
+        "matchedKeyword": null,
+        "similarity": 0,
+        "hint": "glow_target",
+        "missCount": 1,
+        "reward": null
+      }
+    },
+    {
+      "caseId": "answer_count_choice_hit",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "construction_excavator_count_01",
+        "promptText": "数一数，工地上一共有几台挖机？",
+        "promptVoiceKey": "vo_m_construction_excavator_01_s",
+        "choices": ["2", "1"],
+        "acceptKeywords": ["1"],
+        "fuzzyThreshold": 0.9,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "drag_tray",
+        "params": {
+          "count": 1,
+          "mode": "count_to_choices",
+          "answer": 1
+        }
+      },
+      "input": { "choiceIndex": 1 },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": "1",
+        "similarity": 1,
+        "hint": null,
+        "missCount": 0,
+        "reward": { "star": 1, "energy": 10, "diaryTag": "数一数挖机" }
+      }
+    },
+    {
+      "caseId": "answer_en_fuzzy_typo",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "text": "tAKeof" },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": "takeoff",
+        "hint": null,
+        "missCount": 0,
+        "reward": { "star": 2, "energy": 20, "diaryTag": "完成塔台英语起飞" }
+      }
+    },
+    {
+      "caseId": "answer_en_first_miss_glow",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "text": "banana" },
+      "expected": {
+        "correct": false,
+        "matchedKeyword": null,
+        "hint": "glow_target",
+        "missCount": 1,
+        "reward": null
+      }
+    },
+    {
+      "caseId": "answer_en_second_miss_dog_demo",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 1,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "text": "banana" },
+      "expected": {
+        "correct": false,
+        "matchedKeyword": null,
+        "hint": "dog_fetch_demo",
+        "missCount": 2,
+        "reward": null
+      }
+    },
+    {
+      "caseId": "answer_choice_index_out_of_range_miss",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "market_apple_hanzi_01",
+        "promptText": "找到集市里的苹果，听一听它叫什么。",
+        "promptVoiceKey": "vo_zh_market_apple_s",
+        "choices": ["苹果", "香蕉"],
+        "acceptKeywords": ["苹果"],
+        "fuzzyThreshold": 0.6,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "scanner",
+        "params": {}
+      },
+      "input": { "choiceIndex": 9 },
+      "expected": {
+        "correct": false,
+        "matchedKeyword": null,
+        "similarity": 0,
+        "hint": "glow_target",
+        "missCount": 1,
+        "reward": null
+      }
+    },
+    {
+      "caseId": "hint_glow_narrows_advanced_choices",
+      "operation": "peekHint",
+      "question": {
+        "nodeId": "market_apple_pinyin_01",
+        "promptText": "拼读拼音并找到对应的事物：píng guǒ。",
+        "promptVoiceKey": "vo_py_market_apple_a",
+        "choices": ["píng guǒ", "xiāng jiāo", "xī guā"],
+        "acceptKeywords": ["pingguo", "pinguo", "píng guǒ", "ping guo"],
+        "fuzzyThreshold": 0.7,
+        "attemptCount": 0,
+        "tier": "advanced_8_10",
+        "uiComponent": "scanner",
+        "params": {}
+      },
+      "input": { "missCount": 1 },
+      "expected": {
+        "hint": "glow_target",
+        "narrowedChoices": ["píng guǒ", "xiāng jiāo"]
+      }
+    },
+    {
+      "caseId": "hint_dog_demo_no_narrowing",
+      "operation": "peekHint",
+      "question": {
+        "nodeId": "market_apple_pinyin_01",
+        "promptText": "拼读拼音并找到对应的事物：píng guǒ。",
+        "promptVoiceKey": "vo_py_market_apple_a",
+        "choices": ["píng guǒ", "xiāng jiāo", "xī guā"],
+        "acceptKeywords": ["pingguo", "pinguo", "píng guǒ", "ping guo"],
+        "fuzzyThreshold": 0.7,
+        "attemptCount": 0,
+        "tier": "advanced_8_10",
+        "uiComponent": "scanner",
+        "params": {}
+      },
+      "input": { "missCount": 2 },
+      "expected": {
+        "hint": "dog_fetch_demo",
+        "narrowedChoices": null
+      }
+    },
+    {
+      "caseId": "hesitation_auto_glow_at_6000ms",
+      "operation": "hesitation",
+      "question": {
+        "nodeId": "market_apple_pinyin_01",
+        "promptText": "拼读拼音并找到对应的事物：píng guǒ。",
+        "promptVoiceKey": "vo_py_market_apple_a",
+        "choices": ["píng guǒ", "xiāng jiāo", "xī guā"],
+        "acceptKeywords": ["pingguo", "pinguo", "píng guǒ", "ping guo"],
+        "fuzzyThreshold": 0.7,
+        "attemptCount": 0,
+        "tier": "advanced_8_10",
+        "uiComponent": "scanner",
+        "params": {}
+      },
+      "input": {
+        "hesitationThresholdMs": 6000,
+        "elapsedMsSequence": [2000, 3000, 1000, 6000]
+      },
+      "expected": {
+        "triggeredAtIndexes": [2, 3],
+        "actions": ["glow_target", "glow_target"]
+      }
+    },
+    {
+      "caseId": "review_cross_day_leitner",
+      "operation": "reviewSchedule",
+      "input": {
+        "steps": [
+          { "nodeId": "nodeA", "outcome": "hit", "dayIndex": 0 },
+          { "nodeId": "nodeA", "outcome": "hit", "dayIndex": 1 },
+          { "nodeId": "nodeA", "outcome": "hit", "dayIndex": 3 },
+          { "nodeId": "nodeA", "outcome": "miss", "dayIndex": 5 },
+          { "nodeId": "nodeA", "outcome": "hit", "dayIndex": 6 },
+          { "nodeId": "nodeA", "outcome": "demo", "dayIndex": 7 },
+          { "nodeId": "nodeB", "outcome": "hit", "dayIndex": 8 }
+        ]
+      },
+      "expected": {
+        "snapshot": [
+          { "nodeId": "nodeA", "box": 1, "nextShowDay": 8 },
+          { "nodeId": "nodeB", "box": 2, "nextShowDay": 9 }
+        ],
+        "dueAtDay7": [],
+        "dueAtDay8": ["nodeA"],
+        "dueAtDay9": ["nodeA", "nodeB"]
+      }
+    },
+    {
+      "caseId": "fuzzy_whitespace_case",
+      "operation": "fuzzyMatch",
+      "input": {
+        "text": "  Thank   YOU ",
+        "acceptKeywords": ["thank you", "thanks"],
+        "fuzzyThreshold": 0.62
+      },
+      "expected": {
+        "matched": true,
+        "matchedKeyword": "thank you",
+        "similarity": 1
+      }
+    },
+    {
+      "caseId": "fuzzy_below_threshold",
+      "operation": "fuzzyMatch",
+      "input": {
+        "text": "苹",
+        "acceptKeywords": ["苹果"],
+        "fuzzyThreshold": 0.6
+      },
+      "expected": {
+        "matched": false,
+        "matchedKeyword": null,
+        "similarity": 0.5
+      }
+    }
+  ]
+}

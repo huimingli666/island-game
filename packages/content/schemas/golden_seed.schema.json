@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island-game.local/schemas/golden_seed.schema.json",
+  "title": "tests/golden/learning_seed.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "contract", "normalization", "cases"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "contract": { "type": "string", "minLength": 1 },
+    "normalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case",
+        "trim",
+        "collapseWhitespace",
+        "similarity",
+        "choicePrecedence"
+      ],
+      "properties": {
+        "case": { "const": "lower" },
+        "trim": { "const": true },
+        "collapseWhitespace": { "const": true },
+        "similarity": { "type": "string", "minLength": 1 },
+        "choicePrecedence": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "prefixItems": [
+            { "const": "selectedValues" },
+            { "const": "text" },
+            { "const": "choiceIndex" }
+          ]
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["caseId", "operation", "question", "input", "expected"],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "operation": { "enum": ["submitAnswer", "peekHint"] },
+          "question": { "$ref": "#/$defs/question" },
+          "input": { "type": "object" },
+          "expected": { "type": "object" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "promptText",
+        "promptVoiceKey",
+        "choices",
+        "acceptKeywords",
+        "fuzzyThreshold",
+        "attemptCount",
+        "tier",
+        "uiComponent",
+        "params"
+      ],
+      "properties": {
+        "nodeId": { "type": "string", "minLength": 1 },
+        "promptText": { "type": "string", "minLength": 1 },
+        "promptVoiceKey": { "type": "string", "minLength": 1 },
+        "choices": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "acceptKeywords": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "fuzzyThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "attemptCount": { "type": "integer", "minimum": 0 },
+        "tier": { "enum": ["starter_6_7", "advanced_8_10"] },
+        "uiComponent": {
+          "enum": ["scanner", "drag_tray", "voice_capsule"]
+        },
+        "params": { "type": "object" }
+      }
+    }
+  }
+}

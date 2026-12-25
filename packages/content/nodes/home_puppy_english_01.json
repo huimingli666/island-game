@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "nodeId": "home_puppy_english_01",
+  "zone": "sunny_home",
+  "subject": "english",
+  "uiComponent": "scanner",
+  "assets": {
+    "voice": "vo_en_home_puppy",
+    "target": "SK_GoldenPuppy"
+  },
+  "acceptKeywords": ["puppy", "dog"],
+  "fuzzyThreshold": 0.62,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "找到小金毛，跟我说：puppy。",
+      "promptVoice": "vo_en_home_puppy_s",
+      "fallbackChoices": 2,
+      "choices": ["puppy", "kitten"]
+    },
+    "advanced_8_10": {
+      "promptText": "找到小金毛，说出它的英文名字：puppy。",
+      "promptVoice": "vo_en_home_puppy_a",
+      "fallbackChoices": 3,
+      "choices": ["puppy", "kitten", "bunny"]
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 1,
+    "energy": 15,
+    "diaryTag": "认识小金毛：puppy"
+  }
+}

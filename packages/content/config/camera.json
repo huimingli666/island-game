@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "fovMinDeg": 60,
+  "fovMaxDeg": 70,
+  "defaultFovDeg": 65,
+  "returnToBackDelaySec": 1.5,
+  "returnToBackSmoothSec": 0.6,
+  "springArm": {
+    "targetHeightM": 1.35,
+    "distanceM": 4.2,
+    "minDistanceM": 1.1,
+    "shoulderOffsetM": 0.55,
+    "collisionRadiusM": 0.22,
+    "stiffness": 14,
+    "damping": 7.5,
+    "pitchMinDeg": -35,
+    "pitchMaxDeg": 55
+  }
+}

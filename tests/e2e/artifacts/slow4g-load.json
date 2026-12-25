@@ -1,0 +1,58 @@
+{
+  "measuredAt": "2026-12-24T15:29:44.068Z",
+  "targetMs": 15000,
+  "profile": {
+    "name": "Slow 4G",
+    "latencyMs": 150,
+    "downloadMbps": 1.6,
+    "uploadKbps": 750,
+    "downloadBytesPerSec": 200000,
+    "uploadBytesPerSec": 93750
+  },
+  "throttledVia": "CDP Network.emulateNetworkConditions + Network.setCacheDisabled",
+  "note": "vite preview 对文本资源实际返回 gzip，wire 字节为压缩后传输字节",
+  "firstPlayableBrowserMs": 14745,
+  "firstPlayableWallMs": 14764,
+  "uiInteractiveWallMs": 22630,
+  "passed15s": true,
+  "totalWireBytes": 1926229,
+  "totalWireMB": 1.84,
+  "rawMainJsBytes": 5288660,
+  "gzipMainJsBytes": 1913960,
+  "requests": [
+    {
+      "url": "http://127.0.0.1:4173/?e2e=1",
+      "status": 200,
+      "type": "Document",
+      "mimeType": "text/html",
+      "encodedBytes": 1061,
+      "contentEncoding": ""
+    },
+    {
+      "url": "http://127.0.0.1:4173/assets/index-BHxo6-bm.css",
+      "status": 200,
+      "type": "Stylesheet",
+      "mimeType": "text/css",
+      "encodedBytes": 7429,
+      "contentEncoding": "gzip"
+    },
+    {
+      "url": "http://127.0.0.1:4173/assets/index-BNFFx098.js",
+      "status": 200,
+      "type": "Script",
+      "mimeType": "text/javascript",
+      "encodedBytes": 1917739,
+      "contentEncoding": "gzip"
+    }
+  ],
+  "problems": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  },
+  "uiClickProof": {
+    "toggleToFirst": "ok",
+    "toggleBackToThird": "ok"
+  }
+}

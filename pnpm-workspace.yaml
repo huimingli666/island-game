@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+  - "tools/*"
+  - "tests/*"
+
+# pnpm 11：显式放行 esbuild（Vite / Vitest 依赖）的 postinstall，避免安装因拦截构建脚本而退出非 0。
+allowBuilds:
+  esbuild: true

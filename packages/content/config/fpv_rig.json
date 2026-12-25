@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "fovMinDeg": 60,
+  "fovMaxDeg": 70,
+  "defaultFovDeg": 65,
+  "maxRollDeg": 8,
+  "positionDamping": 8,
+  "rotationDamping": 7,
+  "accelerationLowPassHz": 4.5,
+  "toggleThirdPersonTransitionSec": 0.35,
+  "foregroundMounts": {
+    "grassSlideHands": "SK_Poppy_HandsMount",
+    "grassSlideBar": "SM_GrassSled_HandleBar",
+    "coasterSafetyBar": "SM_Coaster_SafetyBar"
+  }
+}

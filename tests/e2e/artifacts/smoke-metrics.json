@@ -1,0 +1,133 @@
+{
+  "measuredAt": "2026-12-24T15:31:18.275Z",
+  "environment": {
+    "browser": "system Google Chrome (channel: chrome), headless, SwiftShader ANGLE",
+    "viewport": "1280x720",
+    "note": "headless 软件渲染约 2fps；模拟时间由 advance() 以固定 1/60s 确定性推进"
+  },
+  "elapsedMs": 56289,
+  "wallClockBudgetMs": 60000,
+  "marks": [
+    {
+      "step": "opening",
+      "atMs": 13570
+    },
+    {
+      "step": "traffic-crossed",
+      "atMs": 14194
+    },
+    {
+      "step": "scan",
+      "atMs": 20915
+    },
+    {
+      "step": "drag-tray",
+      "atMs": 27327
+    },
+    {
+      "step": "slide",
+      "atMs": 33563
+    },
+    {
+      "step": "coaster",
+      "atMs": 38447
+    },
+    {
+      "step": "saved-reloaded",
+      "atMs": 56289
+    }
+  ],
+  "finalStars": 7,
+  "finalCodexCount": 3,
+  "finalDiaryTags": [
+    "安全过绿灯",
+    "认识汉字：苹果",
+    "拼读拼音：píng guǒ",
+    "学会英语单词：apple",
+    "学会买东西找零",
+    "完成山坡滑草",
+    "完成过山车一圈"
+  ],
+  "saves": {
+    "count": 0,
+    "lastSavedAt": 1798126260424,
+    "error": null,
+    "pending": false,
+    "persistent": true
+  },
+  "renderSnapshots": {
+    "opening": {
+      "calls": 107,
+      "triangles": 121762,
+      "geometries": 98,
+      "textures": 5
+    },
+    "scan": {
+      "calls": 107,
+      "triangles": 121762,
+      "geometries": 98,
+      "textures": 5
+    },
+    "dragTray": {
+      "calls": 37,
+      "triangles": 107472,
+      "geometries": 98,
+      "textures": 5
+    },
+    "slideFpv": {
+      "calls": 38,
+      "triangles": 107652,
+      "geometries": 98,
+      "textures": 5
+    },
+    "coaster": {
+      "calls": 38,
+      "triangles": 103602,
+      "geometries": 98,
+      "textures": 5
+    },
+    "saved": {
+      "calls": 20,
+      "triangles": 102530,
+      "geometries": 98,
+      "textures": 5
+    }
+  },
+  "browserMemory": {
+    "usedJSHeapMB": 48.03,
+    "totalJSHeapMB": 58.32,
+    "jsHeapLimitMB": 4192
+  },
+  "screenshots": {
+    "smoke-01-opening.png": {
+      "file": "/Users/lihuiming/李慧明/益智游戏/tests/e2e/artifacts/smoke-01-opening.png",
+      "bytes": 710091
+    },
+    "smoke-03-scan.png": {
+      "file": "/Users/lihuiming/李慧明/益智游戏/tests/e2e/artifacts/smoke-03-scan.png",
+      "bytes": 437231
+    },
+    "smoke-04-drag-tray.png": {
+      "file": "/Users/lihuiming/李慧明/益智游戏/tests/e2e/artifacts/smoke-04-drag-tray.png",
+      "bytes": 206821
+    },
+    "smoke-05-slide-fpv.png": {
+      "file": "/Users/lihuiming/李慧明/益智游戏/tests/e2e/artifacts/smoke-05-slide-fpv.png",
+      "bytes": 494929
+    },
+    "smoke-06-coaster.png": {
+      "file": "/Users/lihuiming/李慧明/益智游戏/tests/e2e/artifacts/smoke-06-coaster.png",
+      "bytes": 271137
+    },
+    "smoke-07-saved.png": {
+      "file": "/Users/lihuiming/李慧明/益智游戏/tests/e2e/artifacts/smoke-07-saved.png",
+      "bytes": 286828
+    }
+  },
+  "problems": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  }
+}

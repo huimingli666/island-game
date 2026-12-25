@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island-game.local/schemas/safety_thresholds.schema.json",
+  "title": "safety_thresholds.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "waterDepthM",
+    "speedMultiplier",
+    "rescue",
+    "divingGear",
+    "life",
+    "encounter"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "waterDepthM": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["safeMax", "buoyMax", "warnMax"],
+      "properties": {
+        "safeMax": { "const": 0.6 },
+        "buoyMax": { "const": 0.9 },
+        "warnMax": { "const": 1.3 }
+      }
+    },
+    "speedMultiplier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["S0_Safe", "S1_Buoy", "S2_Warn", "S3_Rescue"],
+      "properties": {
+        "S0_Safe": { "type": "number", "minimum": 0, "maximum": 1 },
+        "S1_Buoy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "S2_Warn": { "const": 0.55 },
+        "S3_Rescue": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "rescue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["autoReturnToS0", "returnInvulnerabilityMs", "bubbleVfxCue"],
+      "properties": {
+        "autoReturnToS0": { "const": true },
+        "returnInvulnerabilityMs": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "bubbleVfxCue": { "type": "string", "minLength": 1 }
+      }
+    },
+    "divingGear": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exemptStates"],
+      "properties": {
+        "exemptStates": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "prefixItems": [
+            { "const": "S2_Warn" },
+            { "const": "S3_Rescue" }
+          ]
+        }
+      }
+    },
+    "life": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lowThresholdRatio", "suppressOnSlide"],
+      "properties": {
+        "lowThresholdRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "suppressOnSlide": { "type": "boolean" }
+      }
+    },
+    "encounter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cooldownMinSec", "cooldownMaxSec"],
+      "properties": {
+        "cooldownMinSec": { "type": "number", "minimum": 0 },
+        "cooldownMaxSec": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

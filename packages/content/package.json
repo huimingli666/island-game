@@ -1,0 +1,14 @@
+{
+  "name": "@island/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "node scripts/validate-content.mjs",
+    "test": "node scripts/validate-content.mjs",
+    "validate": "node scripts/validate-content.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1"
+  }
+}

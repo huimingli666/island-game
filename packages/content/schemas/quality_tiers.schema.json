@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island-game.local/schemas/quality_tiers.schema.json",
+  "title": "quality_tiers.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "defaultTier", "tiers", "budgets", "downgrade"],
+  "properties": {
+    "version": { "const": 1 },
+    "defaultTier": { "enum": ["Low", "Med", "High"] },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Low", "Med", "High"],
+      "properties": {
+        "Low": { "$ref": "#/$defs/tier" },
+        "Med": { "$ref": "#/$defs/tier" },
+        "High": { "$ref": "#/$defs/tier" }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxDrawCalls",
+        "maxTriangles",
+        "maxGrassInstances",
+        "targetFps",
+        "minTabletFps"
+      ],
+      "properties": {
+        "maxDrawCalls": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "maxTriangles": { "type": "integer", "minimum": 1, "maximum": 250000 },
+        "maxGrassInstances": { "type": "integer", "minimum": 1, "maximum": 60000 },
+        "targetFps": { "type": "number", "minimum": 30, "maximum": 120 },
+        "minTabletFps": { "type": "number", "minimum": 30, "maximum": 60 }
+      }
+    },
+    "downgrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sampleWindowSec", "lowFpsThreshold", "sustainedSec", "steps"],
+      "properties": {
+        "sampleWindowSec": { "type": "number", "minimum": 1 },
+        "lowFpsThreshold": { "const": 42 },
+        "sustainedSec": { "const": 10 },
+        "steps": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "action"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "action": {
+                "enum": ["dof.off", "shadow.distance.half", "pixelRatio.set"]
+              },
+              "value": { "type": "number", "minimum": 0.5, "maximum": 2 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "antialias",
+        "pixelRatioCap",
+        "shadows",
+        "dofEnabled",
+        "grassDensityScale"
+      ],
+      "properties": {
+        "antialias": { "type": "boolean" },
+        "pixelRatioCap": { "type": "number", "minimum": 0.5, "maximum": 2 },
+        "shadows": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "mapSize", "distanceM"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "mapSize": {
+              "type": "integer",
+              "enum": [512, 1024, 2048, 4096]
+            },
+            "distanceM": { "type": "number", "minimum": 1, "maximum": 200 }
+          }
+        },
+        "dofEnabled": { "type": "boolean" },
+        "grassDensityScale": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

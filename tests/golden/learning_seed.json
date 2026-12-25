@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "contract": "LearningService golden seed (Phase A, T02)",
+  "normalization": {
+    "case": "lower",
+    "trim": true,
+    "collapseWhitespace": true,
+    "similarity": "1 - levenshtein(codePoints) / max(len(a), len(b))",
+    "choicePrecedence": ["selectedValues", "text", "choiceIndex"]
+  },
+  "cases": [
+    {
+      "caseId": "seed_en_exact_ready",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "text": "  Ready " },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": "ready",
+        "similarity": 1,
+        "hint": null,
+        "missCount": 0,
+        "reward": {
+          "star": 2,
+          "energy": 20,
+          "diaryTag": "完成塔台英语起飞"
+        }
+      }
+    },
+    {
+      "caseId": "seed_en_fuzzy_redy",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "text": "redy" },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": "ready",
+        "similarity": 0.8,
+        "hint": null,
+        "missCount": 0,
+        "reward": {
+          "star": 2,
+          "energy": 20,
+          "diaryTag": "完成塔台英语起飞"
+        }
+      },
+      "note": "redy vs ready：1 - 1/5 = 0.8 >= 0.62；兼容 6 岁奶音。"
+    },
+    {
+      "caseId": "seed_en_miss_banana_first",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "text": "banana" },
+      "expected": {
+        "correct": false,
+        "matchedKeyword": null,
+        "hint": "glow_target",
+        "missCount": 1,
+        "reward": null
+      }
+    },
+    {
+      "caseId": "seed_en_miss_banana_second",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 1,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "text": "banana" },
+      "expected": {
+        "correct": false,
+        "matchedKeyword": null,
+        "hint": "dog_fetch_demo",
+        "missCount": 2,
+        "reward": null
+      }
+    },
+    {
+      "caseId": "seed_en_choice_fallback",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "choiceIndex": 1 },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": "go",
+        "similarity": 1,
+        "hint": null,
+        "missCount": 0,
+        "reward": {
+          "star": 2,
+          "energy": 20,
+          "diaryTag": "完成塔台英语起飞"
+        }
+      },
+      "note": "听示范点选兜底：choiceIndex=1 解析为 choices[1] = \"go\"。"
+    },
+    {
+      "caseId": "seed_hanzi_exact_apple",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "market_apple_hanzi_01",
+        "promptText": "找到集市里的苹果，听一听它叫什么。",
+        "promptVoiceKey": "vo_zh_market_apple_s",
+        "choices": ["苹果", "香蕉"],
+        "acceptKeywords": ["苹果"],
+        "fuzzyThreshold": 0.6,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "scanner",
+        "params": {}
+      },
+      "input": { "text": "苹果" },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": "苹果",
+        "similarity": 1,
+        "hint": null,
+        "missCount": 0,
+        "reward": {
+          "star": 1,
+          "energy": 10,
+          "diaryTag": "认识汉字：苹果"
+        }
+      }
+    },
+    {
+      "caseId": "seed_hanzi_partial_below_threshold",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "market_apple_hanzi_01",
+        "promptText": "找到集市里的苹果，听一听它叫什么。",
+        "promptVoiceKey": "vo_zh_market_apple_s",
+        "choices": ["苹果", "香蕉"],
+        "acceptKeywords": ["苹果"],
+        "fuzzyThreshold": 0.6,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "scanner",
+        "params": {}
+      },
+      "input": { "text": "苹" },
+      "expected": {
+        "correct": false,
+        "matchedKeyword": null,
+        "hint": "glow_target",
+        "missCount": 1,
+        "reward": null
+      },
+      "note": "“苹” vs “苹果”：1 - 1/2 = 0.5 < 0.6，未达阈值不命中。"
+    },
+    {
+      "caseId": "seed_pinyin_exact_pingguo",
+      "operation": "submitAnswer",
+      "question": {
+        "nodeId": "market_apple_pinyin_01",
+        "promptText": "听一听拼音，找到对应的事物：píng guǒ。",
+        "promptVoiceKey": "vo_py_market_apple_s",
+        "choices": ["píng guǒ", "xiāng jiāo"],
+        "acceptKeywords": ["pingguo", "pinguo", "píng guǒ", "ping guo"],
+        "fuzzyThreshold": 0.7,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "scanner",
+        "params": {}
+      },
+      "input": { "text": " PINGGUO " },
+      "expected": {
+        "correct": true,
+        "matchedKeyword": "pingguo",
+        "similarity": 1,
+        "hint": null,
+        "missCount": 0,
+        "reward": {
+          "star": 1,
+          "energy": 10,
+          "diaryTag": "拼读拼音：píng guǒ"
+        }
+      }
+    },
+    {
+      "caseId": "seed_hint_glow",
+      "operation": "peekHint",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "missCount": 1 },
+      "expected": { "hint": "glow_target" }
+    },
+    {
+      "caseId": "seed_hint_dog_demo",
+      "operation": "peekHint",
+      "question": {
+        "nodeId": "tower_takeoff_en_01",
+        "promptText": "听塔台指令，跟着说：Ready? Go!",
+        "promptVoiceKey": "vo_en_s01",
+        "choices": ["ready", "go"],
+        "acceptKeywords": ["ready", "go", "takeoff"],
+        "fuzzyThreshold": 0.62,
+        "attemptCount": 0,
+        "tier": "starter_6_7",
+        "uiComponent": "voice_capsule",
+        "params": {}
+      },
+      "input": { "missCount": 2 },
+      "expected": { "hint": "dog_fetch_demo" }
+    }
+  ]
+}

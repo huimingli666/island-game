@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "nodeId": "market_buy_apple_01",
+  "zone": "town_market",
+  "subject": "math",
+  "uiComponent": "drag_tray",
+  "assets": {
+    "voice": "vo_m_market_buy_apple",
+    "target": "SM_Market_Apple"
+  },
+  "acceptKeywords": ["{answer}"],
+  "fuzzyThreshold": 0.85,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "苹果 {price} 元一个，买 {qty} 个，把正好的硬币拖进托盘吧。",
+      "promptVoice": "vo_m_market_buy_apple_s",
+      "fallbackChoices": 2,
+      "paramRange": {
+        "price": [2, 5],
+        "qty": [1, 2]
+      },
+      "coins": [1, 2, 5],
+      "mode": "exact_payment"
+    },
+    "advanced_8_10": {
+      "promptText": "苹果 {price} 元一个，买 {qty} 个，付 {paidAmount} 元，应该找回多少元？",
+      "promptVoice": "vo_m_market_buy_apple_a",
+      "fallbackChoices": 3,
+      "paramRange": {
+        "price": [6, 10],
+        "qty": [2, 4]
+      },
+      "coins": [1, 5, 10],
+      "mode": "make_change_from_50",
+      "paidAmount": 50
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 2,
+    "energy": 15,
+    "diaryTag": "学会买东西找零"
+  }
+}

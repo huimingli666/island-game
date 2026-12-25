@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "nodeId": "market_apple_pinyin_01",
+  "zone": "town_market",
+  "subject": "pinyin",
+  "uiComponent": "scanner",
+  "assets": {
+    "voice": "vo_py_market_apple",
+    "target": "SM_Market_Apple"
+  },
+  "acceptKeywords": ["pingguo", "pinguo", "píng guǒ", "ping guo"],
+  "fuzzyThreshold": 0.7,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "听一听拼音，找到对应的事物：píng guǒ。",
+      "promptVoice": "vo_py_market_apple_s",
+      "fallbackChoices": 2,
+      "choices": ["píng guǒ", "xiāng jiāo"]
+    },
+    "advanced_8_10": {
+      "promptText": "拼读拼音并找到对应的事物：píng guǒ。",
+      "promptVoice": "vo_py_market_apple_a",
+      "fallbackChoices": 3,
+      "choices": ["píng guǒ", "xiāng jiāo", "xī guā"]
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 1,
+    "energy": 10,
+    "diaryTag": "拼读拼音：píng guǒ"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "schema": "TDD V1.1 §8 gate-metrics sample（字段对齐）+ T17 元数据",
+  "measuredAt": "2026-12-24T20:36:00+08:00",
+  "device": null,
+  "fpsP50": null,
+  "fpsP5": null,
+  "peakMemoryMB": null,
+  "initialDownloadMB": 5.16,
+  "firstPlayableSec4G": 10.61,
+  "nauseaCount": null,
+  "testerCount": null,
+  "weeklyVelocityPoints": null,
+  "hardTriggerHit": null,
+  "pendingNote": "真实真机（iPad 第 9 代 Safari、骁龙 7 系安卓平板 Chrome）帧率/内存/15 分钟连续漫游、10 名 6–10 岁儿童试玩、业务/发行渠道访谈、Sprint 燃尽图均尚未开展：相关字段显式 null（待人工实测回填），不得视为 0 或未触发。hardTriggerHit 为 null 且 hardTriggerStatus.overall = pendingManualVerification，不宣称未触发。",
+  "fieldNotes": {
+    "device": "null（待人工实测回填）：基准真机为 iPad 第 9 代 Safari，另需骁龙 7 系安卓平板 Chrome 对照；当前仅有非真机 headless Chrome + SwiftShader 代理数据，见 headlessSwiftShader。",
+    "fpsP50": "null（待人工实测回填）：需真机 15 分钟连续漫游 rAF 帧时滑动窗口 p50；headless SwiftShader ~2fps 软件渲染不可作为真机帧率。",
+    "fpsP5": "null（待人工实测回填）：同 fpsP50 口径。",
+    "peakMemoryMB": "null（待人工实测回填）：需 Xcode Instruments（iPad Safari）/ Chrome DevTools 真机采样；headless 仅有 performance.memory 的 JS 堆 27.82MB（usedJSHeapSize，非原生内存峰值），不可替代。",
+    "initialDownloadMB": "5.16（可测，已实测）：apps/web-prototype/dist 全量原始字节 5,415,318B ÷ 1,048,576 = 5.16 MiB；其中 main 入口原始 5,290,763B = 5.05 MiB、整包 gzip 1,949,309B = 1.86 MiB；Slow 4G 实测传输（vite preview gzip wire）1,913,663B = 1.83 MiB。占位白盒资产，正式美术接入后需重测。",
+    "firstPlayableSec4G": "10.61（可测，已实测）：标准 Slow 4G（1.6Mbps 下行 / 750Kbps 上行 / 150ms RTT，CDP Network.emulateNetworkConditions，禁缓存）+ vite preview 实际 gzip 传输；浏览器 performance.now 计至 getState().ready===true 且扫描眼按钮可见可用 = 10,607ms（墙钟 10,777ms；随后真实点击 hud-view-toggle 验证可点击，含 2fps 等待共 14,702ms）。环境为 macOS Chrome headless SwiftShader，非真机。目标 ≤15s：达标。无压缩最坏情况 27.71s（风险，见 headlessSwiftShader.slow4gNoGzip）。",
+    "nauseaCount": "null（待人工试玩回填）：10 名 6–10 岁儿童试玩未开展，见 docs/metrics/playtest_summary.md 模板。",
+    "testerCount": "null（待人工试玩回填）：目标 10 名，实际 0 名已测。",
+    "weeklyVelocityPoints": "null（待主控/PM 回填）：Sprint 燃尽图与任务点口径未提供；本报告不以任务数量替代 velocity。",
+    "hardTriggerHit": "null（待人工验证）：4 条硬性触发条件中，真机持续 <40fps、真机内存 >1.2GB/15 分钟崩溃重载、业务渠道独占均缺人工实测/访谈；单区 chunk >150MB 无法按 V0.5 白盒占位资产推算 V1.0。故不填 false，详见 hardTriggerStatus。"
+  },
+  "hardTriggerStatus": {
+    "overall": "pendingManualVerification",
+    "pendingManualVerification": true,
+    "trueCount": null,
+    "note": "任一条件成立 → 按 TDD V1.1 §8 直接路径 U，不再计分；当前无任何一条被证实成立，也无任何一条被证实不成立。",
+    "conditions": [
+      {
+        "id": "HT1",
+        "condition": "iPad 第 9 代 Safari 切片帧率持续 < 40fps，且执行降级优化后无实质改善",
+        "status": "pendingManualVerification",
+        "hit": null,
+        "evidence": "fpsP50/fpsP5=null；真机未测，降级顺序（关 DoF → 降阴影 → pixelRatio 1.0→0.8）未在真机验证。仅 headless SwiftShader 代理（drawCalls 9–45、triangles 82k–89k，均低于 TDD 预算 120 calls / 250k tris），不能推断真机帧率。",
+        "pending": "iPad 第 9 代 Safari 真机 15 分钟连续漫游采样 + 降级优化前后对比。"
+      },
+      {
+        "id": "HT2",
+        "condition": "单标签页运行内存 > 1.2GB，或连续 15 分钟漫游出现页面崩溃/重载",
+        "status": "pendingManualVerification",
+        "hit": null,
+        "evidence": "peakMemoryMB=null；15 分钟真机连续漫游未执行。仅 headless 短会话 performance.memory usedJSHeapSize=27.82MB（JS 堆，非原生内存峰值，不可比）。",
+        "pending": "真机 Xcode Instruments / DevTools 采样峰值内存 + 15 分钟连续漫游崩溃/重载记录。"
+      },
+      {
+        "id": "HT3",
+        "condition": "按 V0.5 实测密度推算，V1.0 全岛经分块流式加载后，单区 chunk 仍 > 150MB",
+        "status": "pendingManualVerification",
+        "hit": null,
+        "evidence": "当前 V0.5 整包原始 5.16MiB（gzip 1.86MiB），远小于 150MB；但资产为程序化白盒占位（几何体 + 4 张纹理），正式 KTX2(Basis)+Meshopt GLB 美术资产与分块流式加载方案尚未接入，无法按实测密度推算 V1.0 单区 chunk。",
+        "pending": "正式美术资产接入后，按 V0.5 实测密度推算 V1.0 分块后的单区 chunk 体积。"
+      },
+      {
+        "id": "HT4",
+        "condition": "业务与发行确定以 App Store / 应用商店完整商业版为主，且必须完整落地 V3.0 全开放世界",
+        "status": "pendingManualVerification",
+        "hit": null,
+        "evidence": "无业务/发行访谈书面记录。TDD 双轨策略假设网页/微信/PWA 为主传播核心、Capacitor 壳上架为路径 W 发布形态；不能替代业务确认。",
+        "pending": "制作人/业务/发行渠道访谈并签字确认。"
+      }
+    ]
+  },
+  "headlessSwiftShader": {
+    "note": "非真机数据：macOS 15.8（24H23）+ 系统 Google Chrome 159.0.8154.113（channel: chrome，headless）+ SwiftShader ANGLE 软件 WebGL，1280×720，DPR 1。仅作 CI 代理与回归基线，不可用于真机性能/内存/防晕判定。",
+    "browser": "Google Chrome 159.0.8154.113 (system, headless, --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist)",
+    "os": "macOS 15.8 (24H23), arm64",
+    "viewport": "1280x720",
+    "node": "v24.22.3",
+    "pnpm": "11.28.5",
+    "playwright": "1.66.1",
+    "rAFObservation": "SwiftShader 软件渲染下大致 ~2fps（定性观察；未作为 fps 指标）；游戏逻辑仍以固定 1/60s 推进，E2E 用 __islandDebug.advance(seconds) 确定性推进模拟时间。",
+    "renderAtStates": {
+      "opening": { "calls": 45, "triangles": 86482, "geometries": 77, "textures": 4 },
+      "scan": { "calls": 25, "triangles": 85366, "geometries": 77, "textures": 4 },
+      "dragTray": { "calls": 25, "triangles": 85366, "geometries": 77, "textures": 4 },
+      "slideFpv": { "calls": 28, "triangles": 85818, "geometries": 78, "textures": 4 },
+      "coaster": { "calls": 31, "triangles": 88782, "geometries": 82, "textures": 4 },
+      "saved": { "calls": 9, "triangles": 87918, "geometries": 82, "textures": 4 }
+    },
+    "jsHeap": {
+      "usedJSHeapMB": 27.82,
+      "totalJSHeapMB": 40.36,
+      "jsHeapLimitMB": 4192,
+      "source": "performance.memory（Chromium JS 堆，非进程原生内存峰值；仅 headless 短会话末采样）"
+    },
+    "buildSizeBytes": {
+      "distTotal": 5415318,
+      "distTotalGzip": 1949309,
+      "mainEntryRaw": 5290763,
+      "mainEntryGzip": 1909018,
+      "mainJsRaw": 5250942,
+      "mainJsGzip": 1901465,
+      "fileCount": 7
+    },
+    "lazyIsolation": {
+      "mainRouteRequests": ["/assets/index-B6ZmkA0l.css", "/assets/index-8C0qDfAx.js"],
+      "spikeChunksRequestedOnMain": [],
+      "voiceRouteChunks": ["voice-BvzZ3Kdr.css", "voice-fswA8j7B.js", "voice.worker-BBg83eDq.js"],
+      "vehicleRouteChunks": ["vehicle-DGC0hUp6.js"],
+      "verified": true
+    },
+    "smokeWallClockMs": 39824,
+    "smokeWallClockBudgetMs": 60000,
+    "errors": {
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "httpErrors": 0
+    },
+    "slow4g": {
+      "profile": "Slow 4G: 1.6 Mbps down / 750 Kbps up / 150 ms RTT (CDP Network.emulateNetworkConditions, cache disabled)",
+      "transport": "vite preview 实际返回 Content-Encoding: gzip",
+      "requests": 3,
+      "wireBytes": 1913663,
+      "wireMB": 1.83,
+      "firstPlayableBrowserMs": 10607,
+      "firstPlayableWallMs": 10777,
+      "uiInteractiveWallMsIncluding2fpsWaits": 14702,
+      "targetMs": 15000,
+      "passed": true
+    },
+    "slow4gNoGzip": {
+      "note": "最坏情况对照：同一 dist 由无压缩静态服务器提供，证明生产必须开启 gzip/brotli",
+      "wireBytes": 5291396,
+      "firstPlayableBrowserMs": 27705,
+      "targetMs": 15000,
+      "passed": false
+    },
+    "weeklyVelocityPoints": null
+  },
+  "pendingManualFields": [
+    "device（iPad 第 9 代 Safari + 骁龙 7 系安卓平板 Chrome）",
+    "fpsP50",
+    "fpsP5",
+    "peakMemoryMB（含 15 分钟连续漫游崩溃/重载记录）",
+    "nauseaCount（10 名 6–10 岁儿童试玩）",
+    "testerCount（目标 10 名）",
+    "weeklyVelocityPoints（Sprint 燃尽图/任务点口径）",
+    "hardTriggerHit / hardTriggerStatus.conditions[].hit（HT1–HT4 人工实测或业务确认）",
+    "正式美术资产接入后的 initialDownloadMB 与单区 chunk 体积推算",
+    "真机降级顺序（DoF → 阴影 → pixelRatio）优化前后帧率对比"
+  ],
+  "sources": [
+    "tests/e2e/artifacts/build-budget.json",
+    "tests/e2e/artifacts/slow4g-load.json",
+    "tests/e2e/artifacts/slow4g-nogzip.json",
+    "tests/e2e/artifacts/smoke-metrics.json",
+    "docs/metrics/perf_report.md",
+    "docs/metrics/playtest_summary.md",
+    "docs/spikes/sherpa_onnx_wasm_report.md",
+    "docs/spikes/rapier_vehicle_report.md"
+  ]
+}

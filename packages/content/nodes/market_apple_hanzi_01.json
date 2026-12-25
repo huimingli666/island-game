@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "nodeId": "market_apple_hanzi_01",
+  "zone": "town_market",
+  "subject": "hanzi",
+  "uiComponent": "scanner",
+  "assets": {
+    "voice": "vo_zh_market_apple",
+    "target": "SM_Market_Apple"
+  },
+  "acceptKeywords": ["苹果"],
+  "fuzzyThreshold": 0.6,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "找到集市里的苹果，听一听它叫什么。",
+      "promptVoice": "vo_zh_market_apple_s",
+      "fallbackChoices": 2,
+      "choices": ["苹果", "香蕉"]
+    },
+    "advanced_8_10": {
+      "promptText": "找到集市里的苹果，大声说出它的名字。",
+      "promptVoice": "vo_zh_market_apple_a",
+      "fallbackChoices": 3,
+      "choices": ["苹果", "香蕉", "西瓜"]
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 1,
+    "energy": 10,
+    "diaryTag": "认识汉字：苹果"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "nodeId": "tower_takeoff_en_01",
+  "zone": "lighthouse_airstrip",
+  "subject": "english",
+  "uiComponent": "voice_capsule",
+  "assets": {
+    "voice": "vo_en_tower_ready"
+  },
+  "acceptKeywords": ["ready", "go", "takeoff"],
+  "fuzzyThreshold": 0.62,
+  "tier": {
+    "starter_6_7": {
+      "promptText": "听塔台指令，跟着说：Ready? Go!",
+      "promptVoice": "vo_en_s01",
+      "fallbackChoices": 2,
+      "choices": ["ready", "go"]
+    },
+    "advanced_8_10": {
+      "promptText": "听塔台指令，完整地说出起飞口令：Ready, go, takeoff!",
+      "promptVoice": "vo_en_a01",
+      "fallbackChoices": 3,
+      "choices": ["ready", "go", "takeoff"]
+    }
+  },
+  "hintLadder": ["glow_target", "dog_fetch_demo"],
+  "reward": {
+    "star": 2,
+    "energy": 20,
+    "diaryTag": "完成塔台英语起飞"
+  }
+}

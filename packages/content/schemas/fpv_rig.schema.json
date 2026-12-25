@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island-game.local/schemas/fpv_rig.schema.json",
+  "title": "fpv_rig.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "fovMinDeg",
+    "fovMaxDeg",
+    "defaultFovDeg",
+    "maxRollDeg",
+    "positionDamping",
+    "rotationDamping",
+    "accelerationLowPassHz",
+    "toggleThirdPersonTransitionSec",
+    "foregroundMounts"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "fovMinDeg": { "const": 60 },
+    "fovMaxDeg": { "const": 70 },
+    "defaultFovDeg": { "type": "number", "minimum": 60, "maximum": 70 },
+    "maxRollDeg": { "const": 8 },
+    "positionDamping": { "type": "number", "minimum": 0.1 },
+    "rotationDamping": { "type": "number", "minimum": 0.1 },
+    "accelerationLowPassHz": { "type": "number", "minimum": 0.1 },
+    "toggleThirdPersonTransitionSec": { "type": "number", "minimum": 0.05, "maximum": 2 },
+    "foregroundMounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grassSlideHands", "grassSlideBar", "coasterSafetyBar"],
+      "properties": {
+        "grassSlideHands": { "type": "string", "minLength": 1 },
+        "grassSlideBar": { "type": "string", "minLength": 1 },
+        "coasterSafetyBar": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

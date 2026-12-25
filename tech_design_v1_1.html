@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光之积木岛 · 技术方案 TDD V1.1（双轨版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Expressive (Gaming Production GDD V1.3) · Stylized PBR (Cel-shaded Realism) · full-width concept art · 12-zone phased map SVG → 4-template reuse architecture SVG → 30s subject micro-loop SVG → protagonists & 1st-person grass-sliding art → subject & vehicle tables → safety/privacy/parent dark band → tech stack & JSON schemas → V0.5-V3.0 roadmap SVG & gate table · Noto Serif SC / Syne + Noto Sans SC · cool sea-sky paper #F6F9FC + ocean teal #086875 / sunset coral #B83A28 · open-canvas hairlines (4 tables, 4 SVGs) */
+
+:root {
+  --pad-x: clamp(24px, 7.5vw, 96px);
+  --paper: #F6F9FC;
+  --ink: #0C1C29;
+  --ink2: #213748;
+  --mute: #445B6E;
+  --hair: #C8D6E2;
+  --accent: #0B8393;
+  --accent-text: #065763;
+  --accent-2: #D9533F;
+  --accent-2-text: #9C2A19;
+  --band-bg: #0D2233;
+  --band-ink: #F2F7FB;
+  --band-mute: #BDD1E0;
+  --code-bg: #0F2334;
+  --code-ink: #E6F1F8;
+  --v05-bg: #E0F3F5;
+  --v05-fg: #065763;
+  --v10-bg: #FBE9E6;
+  --v10-fg: #9C2A19;
+  --v20-bg: #E6EEF6;
+  --v20-fg: #1F4469;
+  --v30-bg: #ECEAF5;
+  --v30-fg: #3C3268;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding: 40px var(--pad-x) 88px;
+}
+
+.measure {
+  max-width: 72ch;
+}
+
+/* Typography */
+.eyebrow {
+  display: inline-block;
+  font-family: "Syne", "Noto Sans SC", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-family: "Noto Serif SC", "Noto Sans SC", serif;
+  font-weight: 700;
+  font-size: clamp(28px, 3.2vw, 42px);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: pretty;
+  max-width: 100%;
+  margin-bottom: 14px;
+}
+
+.deck {
+  font-size: clamp(16px, 1.4vw, 18.5px);
+  line-height: 1.66;
+  color: var(--ink2);
+  max-width: 76ch;
+  margin-bottom: 22px;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  padding: 14px 0 18px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 24px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+.meta-strip strong {
+  color: var(--ink);
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+h2 {
+  font-family: "Noto Serif SC", serif;
+  font-weight: 700;
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-wrap: pretty;
+  margin-bottom: 16px;
+  padding-top: 8px;
+}
+
+.sec-num {
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--accent-2-text);
+  letter-spacing: 0.08em;
+  display: block;
+  margin-bottom: 4px;
+}
+
+h3 {
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+p {
+  margin-bottom: 14px;
+  color: var(--ink2);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+ul, ol {
+  padding-left: 20px;
+  color: var(--ink2);
+  margin-bottom: 14px;
+}
+
+li {
+  margin-bottom: 7px;
+  line-height: 1.65;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  background: #E6EFF6;
+  color: #0B3A4A;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.sec {
+  margin-top: 68px;
+  padding-top: 26px;
+  border-top: 1px solid var(--hair);
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  font-family: "Syne", "Noto Sans SC", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.b-v05 { background: var(--v05-bg); color: var(--v05-fg); }
+.b-v10 { background: var(--v10-bg); color: var(--v10-fg); }
+.b-v20 { background: var(--v20-bg); color: var(--v20-fg); }
+.b-v30 { background: var(--v30-bg); color: var(--v30-fg); }
+
+.badge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--mute);
+  align-items: center;
+}
+
+/* Grid Helpers */
+.split {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 24px 32px;
+  align-items: start;
+}
+
+.col-5 { grid-column: span 5; }
+.col-6 { grid-column: span 6; }
+.col-7 { grid-column: span 7; }
+.col-12 { grid-column: span 12; }
+
+.cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 26px 36px;
+}
+
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px 28px;
+}
+
+.cols-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px 24px;
+}
+
+.open-item {
+  border-top: 2px solid var(--accent);
+  padding-top: 14px;
+}
+
+.open-item.coral { border-top-color: var(--accent-2); }
+.open-item.neutral { border-top-color: var(--ink); }
+
+.num-big {
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.05;
+  color: var(--accent-text);
+  margin-bottom: 6px;
+}
+.num-big.coral { color: var(--accent-2-text); }
+.num-big.ink { color: var(--ink); }
+
+.stage-line {
+  font-size: 13px;
+  color: var(--mute);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Repair Steps Strip */
+.step-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--hair);
+}
+.step-box {
+  border-left: 3px solid var(--accent);
+  padding: 2px 0 2px 12px;
+}
+.step-box.s-coral { border-left-color: var(--accent-2); }
+.step-box.s-ink { border-left-color: var(--ink); }
+.step-tag {
+  font-family: "Syne", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-text);
+  letter-spacing: 0.06em;
+  display: block;
+}
+.step-box.s-coral .step-tag { color: var(--accent-2-text); }
+.step-box.s-ink .step-tag { color: var(--ink); }
+.step-box p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin: 4px 0 0;
+}
+
+/* Figures & Images */
+figure {
+  margin: 26px 0 12px;
+}
+
+.fig-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.34;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.img-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0;
+  background: #DCE7F0;
+}
+
+.img-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--mute);
+}
+
+/* Pull Quote / Highlight Callout */
+.pull-quote {
+  font-family: "Noto Serif SC", serif;
+  font-size: clamp(19px, 2.1vw, 25px);
+  line-height: 1.5;
+  color: var(--ink);
+  border-left: 4px solid var(--accent-2);
+  padding: 4px 0 4px 20px;
+  margin: 24px 0;
+  max-width: 58ch;
+}
+
+.callout {
+  border-left: 3px solid var(--accent);
+  background: #ECF3F8;
+  padding: 14px 18px;
+  margin: 20px 0;
+  font-size: 14.5px;
+  color: var(--ink2);
+}
+
+.callout.coral {
+  border-left-color: var(--accent-2);
+  background: #FBF1EF;
+}
+
+/* Full-bleed Band */
+.full-band {
+  margin: 70px calc(-1 * var(--pad-x)) 0;
+  padding: 52px var(--pad-x);
+  background: var(--band-bg);
+  color: var(--band-ink);
+}
+
+.full-band .sec-num { color: #7CCAD6; }
+.full-band h2 { color: var(--band-ink); padding-top: 0; }
+.full-band p { color: var(--band-mute); }
+.full-band strong { color: #FFFFFF; }
+.full-band ul { color: var(--band-mute); }
+
+.band-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px 40px;
+  margin-top: 26px;
+}
+
+.band-col {
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  padding-top: 14px;
+}
+
+.band-col h3 {
+  color: #FFFFFF;
+  margin-bottom: 8px;
+}
+
+/* Code Blocks (JSON Schemas) */
+.code-panel {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-top: 3px solid var(--accent);
+  margin-top: 10px;
+}
+.code-panel.coral { border-top-color: var(--accent-2); }
+.code-label {
+  font-family: "Syne", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #84CFD9;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: block;
+}
+.code-panel.coral .code-label { color: #F5A396; }
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.56;
+  white-space: pre;
+  color: var(--code-ink);
+}
+.jk { color: #84CFD9; }
+.js { color: #B9E4A6; }
+.jn { color: #F7C78C; }
+.jc { color: #7C96AA; }
+
+/* Open Tables (4 production tables) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.56;
+  text-align: left;
+}
+
+thead th {
+  font-weight: 700;
+  color: var(--ink);
+  border-top: 2px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  padding: 11px 10px;
+  vertical-align: bottom;
+  background: transparent;
+}
+
+tbody td {
+  color: var(--ink2);
+  border-bottom: 1px solid var(--hair);
+  padding: 11px 10px;
+  vertical-align: top;
+}
+
+tbody td:first-child {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.nowrap { white-space: nowrap; }
+
+/* SVG styling */
+.svg-wrap {
+  width: 100%;
+  margin: 12px 0 4px;
+}
+
+.svg-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.svg-node { transition: opacity 0.15s ease; }
+.svg-node:hover { opacity: 0.88; }
+
+/* Diff Strip */
+.diff-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 26px;
+  margin-top: 18px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+.diff-item {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.diff-item strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+
+footer.doc-foot {
+  margin-top: 64px;
+  padding-top: 18px;
+  border-top: 2px solid var(--ink);
+  font-size: 13px;
+  color: var(--mute);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+/* Responsive */
+@media screen and (max-width: 960px) {
+  .cols-4 { grid-template-columns: repeat(2, 1fr); }
+  .cols-3 { grid-template-columns: 1fr; }
+  .cols-2 { grid-template-columns: 1fr; }
+  .band-grid { grid-template-columns: 1fr; }
+  .step-strip { grid-template-columns: repeat(2, 1fr); }
+  .diff-strip { grid-template-columns: 1fr; }
+  .col-5, .col-6, .col-7 { grid-column: span 12; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+  :root { --pad-x: 4mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+  *:not(.img-wrap):not(.code-panel) { overflow: visible !important; }
+  * { white-space: normal !important; }
+  section, .sec { margin-top: 28px !important; }
+  .cols-4, .cols-3, .cols-2, .band-grid, .split, .step-strip, .diff-strip { break-inside: avoid; }
+  table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 11.5px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th, td { overflow-wrap: break-word; padding: 6px 7px !important; }
+  img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+  pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; font-size: 10.5px; }
+  tr, li, img, svg, figure, blockquote, .code-panel, .callout { break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  p { orphans: 3; widows: 3; }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- Header -->
+  <header>
+    <span class="eyebrow">Technical Design Document · V1.1 Dual-Track</span>
+    <h1>《光之积木岛》技术方案 TDD V1.1（双轨版：Three.js 原型 → 再定引擎）</h1>
+    <p class="deck">本方案在 <strong>GDD V1.3</strong> 基础上确立务实的双轨研发路径：先用 <strong>8 周（Phase A）</strong> 以 <strong>Blender + 原生 Three.js + Vue 3 + Rapier + Vite</strong> 快速交付 V0.5 竖切片，验证 Web 真机性能、第一视角防晕与学科微交互闭环；第 8 周末通过量化<strong>引擎决策门</strong>，再决定 <strong>Phase B</strong> 继续走 <strong>路径 W（Three.js 生产版 + Capacitor/PWA）</strong> 或迁移至 <strong>路径 U（Unity 6 LTS URP）</strong>。</p>
+
+    <div class="meta-strip">
+      <span><strong>对应策划</strong>GDD V1.3</span>
+      <span><strong>Phase A 栈</strong>Three.js + TS + Vite + Vue 3</span>
+      <span><strong>决策门</strong>第 8 周末（量化评审）</span>
+      <span><strong>Phase B</strong>Three.js 生产版 或 Unity 6 URP</span>
+      <span><strong>文档版本</strong>TDD V1.1（2026-12）</span>
+    </div>
+
+    <p class="callout"><strong>与 TDD V1.0 的关系：</strong>原有的 <a href="tech_design_v1_0.html" style="color: var(--accent-text); font-weight: 700; text-decoration: underline;">TDD V1.0（Unity 6 LTS URP 方案）</a> 保持不变，正式作为本文档<strong>「路径 U（Unity 迁移）详细规格附录」</strong>。两条路径共用同一份 Blender 源文件、JSON 题库/调参表以及引擎无关的 <code>core</code> 逻辑设计。</p>
+  </header>
+
+  <!-- Section 1: Dual-Track Strategy Overview -->
+  <section class="sec">
+    <span class="sec-num">SECTION 01 · DUAL-TRACK STRATEGY</span>
+    <h2>双轨策略总览</h2>
+    <p class="measure">选择“先 Three.js 原型、后定引擎”，本质上是用低试错成本把最大的未知风险（<strong>手感、防晕、学习闭环、Web 平板性能与渠道匹配度</strong>）前置验证，同时用严格的架构边界保护 Unity 退路，避免原型代码沉没。</p>
+
+    <div class="cols-4" style="margin-top: 20px;">
+      <div class="open-item">
+        <div class="num-big">01</div>
+        <h3>贴合前端团队技能</h3>
+        <p>直接使用 TypeScript + Vue 3 + Vite，免去首期跨语言学习成本，AI 辅助编码与调试效率最高。</p>
+      </div>
+      <div class="open-item coral">
+        <div class="num-big coral">02</div>
+        <h3>低成本快速验证</h3>
+        <p>8 周内跑通小屋街口、滑草 FPV、过山车原型与学科微组件，用真机数据而非猜测做架构决策。</p>
+      </div>
+      <div class="open-item">
+        <div class="num-big">03</div>
+        <h3>链接即开直接试玩</h3>
+        <p>网页 URL 可直接转发给家长、老师与投资人体验，大幅缩短儿童试玩与外部反馈周期。</p>
+      </div>
+      <div class="open-item neutral">
+        <div class="num-big ink">04</div>
+        <h3>保留 Unity 退路</h3>
+        <p>Blender 源资产、JSON 题库调参表与纯逻辑 <code>core</code> 层全程引擎无关，必要时可平滑迁入路径 U。</p>
+      </div>
+    </div>
+
+    <figure style="margin-top: 26px;">
+      <div class="fig-title">双轨推进架构：共用资产与核心逻辑，第 8 周末基于真机数据分叉决策</div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 300" width="100%" role="img" aria-label="双轨策略总览图：Phase A 原型经过决策门分叉为路径 W 与路径 U">
+          <defs>
+            <marker id="dt-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0B8393"/>
+            </marker>
+            <marker id="dt-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#D9533F"/>
+            </marker>
+            <marker id="dt-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D2233"/>
+            </marker>
+          </defs>
+
+          <!-- Phase A box -->
+          <rect x="20" y="76" width="184" height="106" rx="6" fill="#0B8393"/>
+          <text x="112" y="106" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="800" font-family="Noto Sans SC, sans-serif">Phase A · V0.5 原型</text>
+          <text x="112" y="128" text-anchor="middle" fill="#E3F5F8" font-size="11.5" font-family="Noto Sans SC, sans-serif">M1–M2（8 周）</text>
+          <text x="112" y="148" text-anchor="middle" fill="#E3F5F8" font-size="11" font-family="Noto Sans SC, sans-serif">Three.js + Vue 3 + Rapier</text>
+          <text x="112" y="166" text-anchor="middle" fill="#E3F5F8" font-size="10.5" font-family="Noto Sans SC, sans-serif">验证性能 · 防晕 · 闭环</text>
+
+          <line x1="204" y1="129" x2="246" y2="129" stroke="#0D2233" stroke-width="2.2" marker-end="url(#dt-i)"/>
+
+          <!-- Gate Diamond -->
+          <polygon points="300,79 352,129 300,179 248,129" fill="#FFFFFF" stroke="#D9533F" stroke-width="2.5"/>
+          <text x="300" y="124" text-anchor="middle" fill="#9C2A19" font-size="12" font-weight="800" font-family="Noto Sans SC, sans-serif">W8 决策门</text>
+          <text x="300" y="142" text-anchor="middle" fill="#445B6E" font-size="10" font-family="Noto Sans SC, sans-serif">硬红线 + 评分</text>
+
+          <!-- Branch W -->
+          <path d="M 352 108 L 398 70 L 424 70" fill="none" stroke="#0B8393" stroke-width="2.2" marker-end="url(#dt-t)"/>
+          <text x="378" y="64" text-anchor="middle" fill="#065763" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">≥ 70 分</text>
+          <rect x="430" y="28" width="166" height="82" rx="6" fill="#E0F3F5" stroke="#0B8393" stroke-width="2"/>
+          <text x="513" y="54" text-anchor="middle" fill="#065763" font-size="13" font-weight="800" font-family="Noto Sans SC, sans-serif">路径 W · Three.js</text>
+          <text x="513" y="74" text-anchor="middle" fill="#213748" font-size="11" font-family="Noto Sans SC, sans-serif">分块加载 + 同屏 ≤ 2 车</text>
+          <text x="513" y="92" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Noto Sans SC, sans-serif">Capacitor / PWA</text>
+
+          <line x1="596" y1="69" x2="622" y2="69" stroke="#0B8393" stroke-width="2" marker-end="url(#dt-t)"/>
+          <rect x="628" y="42" width="74" height="54" rx="5" fill="#0D2233"/>
+          <text x="665" y="66" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" font-family="Syne, sans-serif">V1.0</text>
+          <text x="665" y="83" text-anchor="middle" fill="#BDD1E0" font-size="10" font-family="Noto Sans SC, sans-serif">M3–M5</text>
+
+          <!-- Branch U -->
+          <path d="M 352 150 L 398 188 L 424 188" fill="none" stroke="#D9533F" stroke-width="2.2" marker-end="url(#dt-c)"/>
+          <text x="378" y="206" text-anchor="middle" fill="#9C2A19" font-size="10.5" font-weight="700" font-family="Noto Sans SC, sans-serif">&lt; 70 / 硬触发</text>
+          <rect x="430" y="148" width="166" height="82" rx="6" fill="#FBE9E6" stroke="#D9533F" stroke-width="2"/>
+          <text x="513" y="174" text-anchor="middle" fill="#9C2A19" font-size="13" font-weight="800" font-family="Noto Sans SC, sans-serif">路径 U · Unity 6</text>
+          <text x="513" y="194" text-anchor="middle" fill="#213748" font-size="11" font-family="Noto Sans SC, sans-serif">M3 迁移约 3–4 周</text>
+          <text x="513" y="212" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Noto Sans SC, sans-serif">按 TDD V1.0 规格执行</text>
+
+          <line x1="596" y1="189" x2="622" y2="189" stroke="#D9533F" stroke-width="2" marker-end="url(#dt-c)"/>
+          <rect x="628" y="162" width="74" height="54" rx="5" fill="#0D2233"/>
+          <text x="665" y="186" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" font-family="Syne, sans-serif">V1.0</text>
+          <text x="665" y="203" text-anchor="middle" fill="#BDD1E0" font-size="10" font-family="Noto Sans SC, sans-serif">M3–M6</text>
+
+          <!-- Shared foundation strip -->
+          <rect x="20" y="246" width="682" height="40" rx="4" fill="#EAF2F8" stroke="#1F4469" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="361" y="271" text-anchor="middle" fill="#1F4469" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">全程共用底座：Blender 源文件 (.blend)  +  JSON 题库与调参表  +  引擎无关 core 逻辑与 Golden 测试用例</text>
+        </svg>
+      </div>
+      <figcaption>核心原则：除了 <code>packages/core</code>、<code>packages/content</code> 与 Blender 源资产外，Phase A 中的 Web 渲染与物理胶水代码在路径 U 下允许直接丢弃重建，不背负历史包袱。</figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 2: Phase A Scope & Goals -->
+  <section class="sec">
+    <span class="sec-num">SECTION 02 · PHASE A SCOPE</span>
+    <h2>Phase A 原型目标与范围</h2>
+    <p class="measure">Phase A 唯一目标是<strong>用最小切片回答 5 个决定项目生死的关键问题</strong>，严禁借原型名义提前制作沙滩、潜水或全岛内容。</p>
+
+    <div class="cols-2" style="margin-top: 18px;">
+      <div class="open-item">
+        <h3>明确包含（V0.5 竖切片）</h3>
+        <ul>
+          <li><strong>场景与角色</strong>：小屋街口白盒 + 红绿灯交互、翡翠山坡草坡；微战损波比 + 小金毛基础跟随动画。</li>
+          <li><strong>核心手感</strong>：滑草 <code>FpvRig</code>（固定金属车把参照框、FOV 锁定、一键切第三人称）与过山车轨道原型。</li>
+          <li><strong>学科微闭环</strong>：<code>ScannerEye</code>（识字/拼音/英文点读）+ <code>DragTray</code>（实物拖拽算数）各 1 个完整互动。</li>
+          <li><strong>底层保障</strong>：IndexedDB + AES-GCM 加密存档、算术家长门简版、真机性能监测浮窗（FPS / DrawCall / 内存）。</li>
+          <li><strong>独立 Spike（不入验收）</strong>：W5–W6 执行 sherpa-onnx WASM 语音识别与 Rapier 轮式载具各一次技术摸底。</li>
+        </ul>
+      </div>
+      <div class="open-item coral">
+        <h3>明确不包含（留待 Phase B）</h3>
+        <ul>
+          <li>轮式载具正式版（越野车、消防车、拖拉机）与万能胶囊完整特效。</li>
+          <li>沙滩挖沙、浅海捞鱼、深水防溺水完整美术（仅保留 core 层状态机与单测）。</li>
+          <li>海底潜水与珊瑚礁、跨海蒸汽火车、小飞机、天文台与化石洞。</li>
+          <li>sherpa-onnx 语音正式版与麦克风完整引导（V0.5 验收走“听示范点选”兜底）。</li>
+          <li>全岛分块流式加载与远程热更 CDN 完整体系。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 20px;">
+      <strong>Phase A 必须用实测回答的 5 个问题：</strong>
+      <ol style="margin-top: 6px; margin-bottom: 0;">
+        <li><strong>Web 性能够不够？</strong> iPad 第 9 代 Safari 与骁龙 7 系安卓平板在赛璐璐混合渲染下能否稳住 ≥45fps 且不崩溃？</li>
+        <li><strong>防晕是否有效？</strong> 10 名 6–10 岁孩子体验滑草与过山车第一视角时，固定前景参照框能否实现零眩晕反馈？</li>
+        <li><strong>学习闭环孩子是否理解？</strong> 无家长旁白指导下，孩子能否理解 <code>ScannerEye</code> 与 <code>DragTray</code> 并在 30s 内完成？</li>
+        <li><strong>美术风格在 Web 是否成立？</strong> Blender → GLB 的 Stylized PBR 烤漆、草浪与大气天空在 WebGL 下观感是否达到预期？</li>
+        <li><strong>真实开发速度是多少？</strong> 前端团队每周实际能交付多少个可验收场景/微交互，以推算 V1.0–V3.0 工期？</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Section 3: Phase A Tech Stack -->
+  <section class="sec">
+    <span class="sec-num">SECTION 03 · PHASE A TECH STACK</span>
+    <h2>Phase A 技术选型</h2>
+    <p class="measure">Phase A 刻意选用<strong>原生 Three.js（不使用 R3F 或 TresJS）</strong>以避免渲染框架锁定，并将 UI 叠加层与 3D 场景分离（Vue 3 只消费状态与发送指令），确保结构清晰且方便未来迁移。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 15%;">领域</th>
+            <th style="width: 26%;">Web 原型选型（Phase A）</th>
+            <th style="width: 24%;">对应 Unity 方案（路径 U）</th>
+            <th style="width: 35%;">迁移性说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>语言 / 构建</td>
+            <td>TypeScript + Vite + pnpm monorepo</td>
+            <td>C# + Unity 6 LTS</td>
+            <td>仅 <code>packages/core</code> 逻辑按 1:1 规则翻译，其余构建层在 U 中替换。</td>
+          </tr>
+          <tr>
+            <td>3D 渲染引擎</td>
+            <td>原生 Three.js（WebGLRenderer；WebGPU 仅可选实验）</td>
+            <td>URP（Forward+）</td>
+            <td>不绑 R3F/TresJS，代码直接对应场景树与材质，概念与 Unity 接近。</td>
+          </tr>
+          <tr>
+            <td>UI 叠加层</td>
+            <td>Vue 3（HUD、3 套微组件、家长端）</td>
+            <td>uGUI + TextMeshPro</td>
+            <td>UI 仅通过 EventBus / Props 绑定 <code>core</code> 状态，交互规格 100% 复用。</td>
+          </tr>
+          <tr>
+            <td>物理引擎</td>
+            <td>Rapier（<code>@dimforge/rapier3d-compat</code>，WASM）</td>
+            <td>PhysX（Unity 内置）</td>
+            <td>轮式载具 V0.5 仅做 DynamicRayCastVehicleController Spike。</td>
+          </tr>
+          <tr>
+            <td>角色控制</td>
+            <td>Rapier KinematicCharacterController</td>
+            <td>CharacterController</td>
+            <td>同属运动学角色控制器，坡度/台阶参数统一保存在 JSON 配置中。</td>
+          </tr>
+          <tr>
+            <td>轨道样条</td>
+            <td>Blender 导出点列 → <code>CatmullRomCurve3</code> 弧长采样</td>
+            <td>Unity Splines</td>
+            <td>Blender 原始曲线点列 JSON 两侧直接通用，速度曲线参数共享。</td>
+          </tr>
+          <tr>
+            <td>相机控制</td>
+            <td>自研越肩弹簧臂 + <code>FpvRig</code></td>
+            <td>Cinemachine 3</td>
+            <td>FOV 60–70°、roll ≤8°、低通阻尼与回正参数全部来自同一 JSON。</td>
+          </tr>
+          <tr>
+            <td>着色器</td>
+            <td><code>MeshStandardMaterial.onBeforeCompile</code>（或自定义 <code>ShaderMaterial</code>）+ Inverted Hull</td>
+            <td>Shader Graph + HLSL（Hybrid Toon-PBR）</td>
+            <td>代码需重写，但 2 阶 Ramp 贴图、色彩与战损 Mask 阈值直接复用。</td>
+          </tr>
+          <tr>
+            <td>后期处理</td>
+            <td><code>postprocessing</code>（pmndrs），仅拍照开 DoF</td>
+            <td>URP Volume Profile</td>
+            <td>日常漫游关闭 DoF，保证帧率预算一致。</td>
+          </tr>
+          <tr>
+            <td>资产与压缩</td>
+            <td>Blender → glTF/GLB（gltf-transform：Meshopt + KTX2/Basis）</td>
+            <td>同源 .blend 导出 FBX（或 glTFast）+ ASTC</td>
+            <td>Blender 源文件为唯一真源，模型/动画/贴图复用率 90%–100%。</td>
+          </tr>
+          <tr>
+            <td>音频播放</td>
+            <td>Howler.js（全部预录配音，无在线 TTS）</td>
+            <td>Unity AudioMixer（Vorbis）</td>
+            <td>音频源文件与 cue ID 清单 100% 复用。</td>
+          </tr>
+          <tr>
+            <td>端侧语音</td>
+            <td>sherpa-onnx WASM（仅 W5–W6 Spike）</td>
+            <td>sherpa-onnx 原生 SDK</td>
+            <td>共享小词表与 <code>fuzzyThreshold</code> 参数；兜底流程一致。</td>
+          </tr>
+          <tr>
+            <td>存档与加密</td>
+            <td>IndexedDB（idb-keyval）+ WebCrypto AES-GCM</td>
+            <td>本地 JSON + AES-GCM（Keychain/Keystore）</td>
+            <td>存档 Schema 完全相同，均采用 A/B 双槽位原子写入。</td>
+          </tr>
+          <tr>
+            <td>自动化测试</td>
+            <td>Vitest（core）+ Playwright（60s 冒烟）</td>
+            <td>Unity Test Framework（EditMode/PlayMode）</td>
+            <td>同一套 JSON Golden 用例同时校验 TS 与 C# 逻辑一致性。</td>
+          </tr>
+          <tr>
+            <td>部署 / 打包</td>
+            <td>GitHub Actions → 静态站点 CDN；测试包可选 Capacitor</td>
+            <td>GameCI / Jenkins → iOS / Android 包</td>
+            <td>路径 W 下可直接以 PWA + Capacitor 壳推进上架。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 4: Engine-Agnostic Core Architecture -->
+  <section class="sec">
+    <span class="sec-num">SECTION 04 · ENGINE-AGNOSTIC CORE</span>
+    <h2>引擎无关核心架构</h2>
+    <p class="measure">保证“随时可迁移”的关键不是抽象一套笨重的跨引擎渲染层，而是把<strong>纯业务逻辑、状态机、题库与参数</strong>彻底隔离在零 Three.js、零 DOM 依赖的 <code>packages/core</code> 与 <code>packages/content</code> 中。</p>
+
+    <figure>
+      <div class="fig-title">双轨适配架构：上方渲染层可按决策门整体切换，底层核心与内容资产保持唯一真源</div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 360" width="100%" role="img" aria-label="引擎无关核心与双端适配架构图">
+          <!-- Top Layer: Adapters Side by Side -->
+          <rect x="20" y="18" width="332" height="92" rx="6" fill="#E0F3F5" stroke="#0B8393" stroke-width="2"/>
+          <text x="186" y="42" text-anchor="middle" fill="#065763" font-size="13.5" font-weight="800" font-family="Noto Sans SC, sans-serif">apps/web-prototype（Phase A / 路径 W）</text>
+          <text x="186" y="64" text-anchor="middle" fill="#213748" font-size="11.5" font-family="Noto Sans SC, sans-serif">原生 Three.js 渲染 · Rapier WASM · 弹簧臂相机</text>
+          <text x="186" y="84" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Noto Sans SC, sans-serif">Vue 3 UI · Howler.js · IndexedDB · WebCrypto</text>
+
+          <rect x="368" y="18" width="332" height="92" rx="6" fill="#FBE9E6" stroke="#D9533F" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="534" y="42" text-anchor="middle" fill="#9C2A19" font-size="13.5" font-weight="800" font-family="Noto Sans SC, sans-serif">Unity 适配层（虚线 · Phase B 路径 U）</text>
+          <text x="534" y="64" text-anchor="middle" fill="#213748" font-size="11.5" font-family="Noto Sans SC, sans-serif">URP Shader Graph · PhysX · Cinemachine 3</text>
+          <text x="534" y="84" text-anchor="middle" fill="#445B6E" font-size="11" font-family="Noto Sans SC, sans-serif">uGUI+TMP · AudioMixer · Keychain/Keystore</text>
+
+          <!-- Adapter Interfaces Bar -->
+          <rect x="20" y="130" width="680" height="52" rx="5" fill="#0D2233"/>
+          <text x="360" y="151" text-anchor="middle" fill="#84CFD9" font-size="11.5" font-weight="800" font-family="Syne, sans-serif">ADAPTER INTERFACES（core 唯一外部依赖）</text>
+          <text x="360" y="170" text-anchor="middle" fill="#E6F1F8" font-size="12" font-family="ui-monospace, monospace">IClock   ·   IRandom   ·   IStorage   ·   IEventBus   ·   IAudioCue</text>
+
+          <!-- Arrows down to interfaces -->
+          <line x1="186" y1="110" x2="186" y2="128" stroke="#0B8393" stroke-width="2"/>
+          <line x1="534" y1="110" x2="534" y2="128" stroke="#D9533F" stroke-width="2" stroke-dasharray="4 3"/>
+
+          <!-- Core Package -->
+          <rect x="20" y="202" width="680" height="72" rx="5" fill="#E6EEF6" stroke="#1F4469" stroke-width="2"/>
+          <text x="36" y="226" fill="#1F4469" font-size="12.5" font-weight="800" font-family="Syne, sans-serif">packages/core（纯 TypeScript · 零 Three.js / DOM 依赖）</text>
+          <text x="36" y="248" fill="#0C1C29" font-size="11.5" font-family="Noto Sans SC, sans-serif">LearningService · QuestionGenerator · HintLadder · SoftReviewQueue (Leitner 3 盒 1/2/4 天) · DiaryService</text>
+          <text x="36" y="264" fill="#445B6E" font-size="11" font-family="Noto Sans SC, sans-serif">LifeStateMachine · SafetyStateMachine (0.6/0.9/1.3m, ×0.55) · EncounterDirector 计时 · Capsule 解锁规则</text>
+
+          <!-- Content Package -->
+          <rect x="20" y="290" width="680" height="54" rx="5" fill="#ECEAF5" stroke="#3C3268" stroke-width="1.8"/>
+          <text x="36" y="313" fill="#3C3268" font-size="12.5" font-weight="800" font-family="Syne, sans-serif">packages/content（唯一内容真源 · 双路径直接读取）</text>
+          <text x="36" y="333" fill="#213748" font-size="11.5" font-family="Noto Sans SC, sans-serif">LearningNode v2 JSON · 相机/FpvRig/轨道速度曲线/画质档调参 JSON · Ramp 渐变贴图 · tests/golden 跨语言校验集</text>
+        </svg>
+      </div>
+      <figcaption>迁移到路径 U 时，仅需将 <code>packages/core</code> 按 1:1 命名与字段映射翻译为 C#，并通过同一份 <code>tests/golden</code> JSON 测试集校验结果完全一致。</figcaption>
+    </figure>
+
+    <div class="cols-2" style="margin-top: 16px;">
+      <div class="code-panel">
+        <span class="code-label">pnpm Monorepo 目录结构</span>
+<pre>island-game/
+├── packages/
+│   ├── core/            <span class="jc">// 纯 TS，零引擎/DOM 依赖</span>
+│   │   ├── src/learning/<span class="jc">// LearningService, Hint, Review</span>
+│   │   ├── src/states/  <span class="jc">// Life, Safety, Encounter, Capsule</span>
+│   │   └── src/ports/   <span class="jc">// IClock, IRandom, IStorage, IEventBus</span>
+│   └── content/         <span class="jc">// 题库 JSON、调参 JSON、Ramp 图</span>
+├── apps/
+│   └── web-prototype/   <span class="jc">// Vite + 原生 Three.js + Rapier + Vue 3</span>
+├── tools/
+│   └── asset-pipeline/  <span class="jc">// gltf-transform 脚本与面数/尺寸校验</span>
+└── tests/
+    └── golden/          <span class="jc">// 跨 TS / C# 共享的输入-输出验证用例</span></pre>
+      </div>
+      <div class="code-panel coral">
+        <span class="code-label">TS 核心接口（与路径 U C# 保持 1:1 命名）</span>
+<pre><span class="jk">export interface</span> ILearningService {
+  buildNext(nodeId: <span class="jk">string</span>, tier: DifficultyTier): QuestionInstance;
+  submitAnswer(q: QuestionInstance, input: AnswerPayload): JudgeResult;
+  peekHint(q: QuestionInstance, missCount: <span class="jk">number</span>): HintAction;
+}
+<span class="jk">export interface</span> IStorage {
+  readSlot(slot: <span class="js">'A'</span> | <span class="js">'B'</span>): Promise&lt;<span class="jk">string</span> | <span class="jk">null</span>&gt;;
+  writeSlot(slot: <span class="js">'A'</span> | <span class="js">'B'</span>, cipherPayload: <span class="jk">string</span>): Promise&lt;<span class="jk">void</span>&gt;;
+}
+<span class="jk">export interface</span> IEventBus {
+  emit&lt;T&gt;(type: <span class="jk">string</span>, payload: T): <span class="jk">void</span>;
+  on&lt;T&gt;(type: <span class="jk">string</span>, handler: (p: T) =&gt; <span class="jk">void</span>): () =&gt; <span class="jk">void</span>;
+}
+<span class="jk">export enum</span> SafetyState { S0_Safe = <span class="jn">0</span>, S1_Buoy = <span class="jn">1</span>, S2_Warn = <span class="jn">2</span>, S3_Rescue = <span class="jn">3</span> }
+<span class="jk">export function</span> evalWaterSafety(depthM: <span class="jk">number</span>, hasGear: <span class="jk">boolean</span>): SafetyState;
+<span class="jc">// 命名映射：TS camelCase 方法 → C# PascalCase，JSON 字段名保持完全一致</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Three.js Rendering & Gameplay Implementation -->
+  <section class="sec">
+    <span class="sec-num">SECTION 05 · THREE.JS RENDERING &amp; GAMEPLAY</span>
+    <h2>Three.js 渲染与玩法实现</h2>
+    <p class="measure">Phase A 渲染与玩法严格对标 GDD V1.3 的视觉与防晕标准，并按 WebGL 平板开销做适当收敛。</p>
+
+    <div class="cols-2" style="margin-top: 16px;">
+      <div class="open-item">
+        <h3>渲染实现要点</h3>
+        <ul>
+          <li><strong>Toon-PBR 注入</strong>：基于 <code>MeshStandardMaterial.onBeforeCompile</code> 替换漫反射光强段，注入 2 阶 Ramp 阶梯着色、战损 Mask 与柔和 Rim；保留 Three.js 原生 PBR 金属/粗糙高光与环境 IBL（必要时改用自定义 <code>ShaderMaterial</code>）。</li>
+          <li><strong>角色与机械描边</strong>：<code>BackSide</code> 法线外扩 Inverted Hull Mesh，LOD1 以上隐藏描边子网格。</li>
+          <li><strong>草、水与天空</strong>：草用 <code>InstancedMesh</code>（≤60k 片）+ 顶点风场；水用深度贴图采样浅深渐变 + 双层平移焦散贴图；天空采用渐变半球着色器 + 卡片云（不做 raymarch）。</li>
+          <li><strong>后期与渲染器</strong>：默认使用 <code>WebGLRenderer</code>，<code>postprocessing</code>（pmndrs）仅在拍照/微距模式开启 DoF；WebGPU 仅作可选实验不入验收。</li>
+        </ul>
+      </div>
+      <div class="open-item coral">
+        <h3>玩法与防晕实现要点</h3>
+        <ul>
+          <li><strong>角色控制</strong>：基于 Rapier <code>KinematicCharacterController</code>，配合地面射线检测、自动贴坡与防卡角滑动。</li>
+          <li><strong>自研越肩相机</strong>：弹簧臂 + 碰撞射线防穿墙，移动 1.5s 后启动柔和自动回正，避免低龄儿童双指调镜头负担。</li>
+          <li><strong><code>FpvRig</code> 防晕容器</strong>：绑定固定前景参照物（滑草金属双手/车把），FOV 锁 <code>60°–70°</code>，roll 角严格限制 <code>≤ 8°</code>，加速度施加低通阻尼，保留一键切第三人称。</li>
+          <li><strong>轨道与采集</strong>：Blender 导出的曲线点列经 <code>CatmullRomCurve3</code> 做弧长等距采样驱动过山车/滑草路线；采集节点沿用四态状态机 <code>Idle → Digging → Revealed → Collected</code>（禁用体素地形）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="code-panel" style="margin-top: 18px;">
+      <span class="code-label">GLSL 片段 · onBeforeCompile 注入 2 阶 Ramp 与柔和 Rim（示意）</span>
+<pre><span class="jc">// 在 MeshStandardMaterial.onBeforeCompile 中替换 #include &lt;lights_fragment_end&gt;</span>
+vec3 nrm = normalize(vNormal);
+vec3 viewDir = normalize(vViewPosition);
+<span class="jc">// 将直接漫反射亮度量化为 2 阶柔和 Ramp（保留 PBR 高光 directSpecular）</span>
+float lum = dot(reflectedLight.directDiffuse, vec3(<span class="jn">0.299</span>, <span class="jn">0.587</span>, <span class="jn">0.114</span>));
+float rampFactor = smoothstep(uRampEdge - uRampSmooth, uRampEdge + uRampSmooth, lum);
+vec3 toonDiff = mix(uShadowTint * diffuseColor.rgb, reflectedLight.directDiffuse, rampFactor);
+
+<span class="jc">// 边缘 Rim 光增强赛璐璐通透感</span>
+float rim = pow(<span class="jn">1.0</span> - clamp(dot(nrm, viewDir), <span class="jn">0.0</span>, <span class="jn">1.0</span>), uRimPower) * uRimStrength;
+reflectedLight.directDiffuse = toonDiff + uRimColor * rim * (<span class="jn">0.35</span> + <span class="jn">0.65</span> * rampFactor);
+<span class="jc">// reflectedLight.directSpecular 与 indirectSpecular 原样保留，呈现烤漆与金属划痕质感</span></pre>
+    </div>
+
+    <div class="table-wrap" style="margin-top: 22px;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 20%;">性能指标</th>
+            <th style="width: 24%;">Web 原型预算</th>
+            <th style="width: 20%;">决策门红线</th>
+            <th style="width: 36%;">监测方式与动态降级顺序</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>真机帧率</td>
+            <td>iPad 第 9 代 Safari ≥ 45fps（目标 60）</td>
+            <td>持续 &lt; 40fps（硬触发 U）</td>
+            <td><code>requestAnimationFrame</code> 帧时滑动窗口统计 p50/p5。</td>
+          </tr>
+          <tr>
+            <td>标签页内存</td>
+            <td>≤ 1.0GB</td>
+            <td>&gt; 1.2GB 或页面崩溃</td>
+            <td>Xcode Instruments / Chrome DevTools 真机采样。</td>
+          </tr>
+          <tr>
+            <td>DrawCall / 面数</td>
+            <td>DrawCall ≤ 120 · 同屏 ≤ 250k tris</td>
+            <td>DrawCall &gt; 160</td>
+            <td><code>renderer.info.render</code> 实时输出调试 HUD。</td>
+          </tr>
+          <tr>
+            <td>首屏下载与加载</td>
+            <td>切片 ≤ 60MB · 4G 可玩 ≤ 15s</td>
+            <td>&gt; 25s 或单区 &gt; 150MB</td>
+            <td>Playwright 限速 4G profile 自动化测时。</td>
+          </tr>
+          <tr>
+            <td>贴图 / 模型压缩</td>
+            <td>全部 KTX2（Basis）+ Meshopt GLB</td>
+            <td>禁止未压缩 PNG/JPG 进场景</td>
+            <td>asset-pipeline CI 脚本静态拦截。</td>
+          </tr>
+          <tr>
+            <td>草浪实例化</td>
+            <td><code>InstancedMesh</code> ≤ 60k 片</td>
+            <td>&gt; 80k 片</td>
+            <td>动态降级顺序：<strong>① 关 DoF → ② 降阴影 → ③ pixelRatio 从 devicePixelRatio 钳至 1.0 → 0.8</strong>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 6: Blender -> GLB Asset Pipeline -->
+  <section class="sec">
+    <span class="sec-num">SECTION 06 · BLENDER → GLB PIPELINE</span>
+    <h2>Blender → GLB 资产管线</h2>
+    <p class="measure">Blender 是双路径的<strong>唯一 DCC 源头</strong>：一份 <code>.blend</code> 既输出带压缩的 <code>.glb</code> 供 Three.js 使用，也随时可按同样命名与骨骼规范导出 FBX 供路径 U（Unity）直接导入。</p>
+
+    <div class="cols-3" style="margin-top: 16px;">
+      <div class="open-item">
+        <h3>命名与坐标系规范</h3>
+        <ul>
+          <li>前缀：静态 <code>SM_</code>、骨骼 <code>SK_</code>、贴图 <code>T_</code>、材质 <code>M_</code>。</li>
+          <li>统一<strong>米制单位</strong>（1 BU = 1m），导出 glTF 启用 <strong>+Y Up</strong>。</li>
+          <li>物体原点置于底面中心或挂点，导出前 Apply Scale / Rotation。</li>
+        </ul>
+      </div>
+      <div class="open-item coral">
+        <h3>动画与轨道曲线导出</h3>
+        <ul>
+          <li>所有骨骼动画拆入独立 <strong>NLA Track</strong> 并按 <code>idle/walk/slide/cheer</code> 规范命名。</li>
+          <li>过山车与滑草路线在 Blender 用 Bezier 曲线绘制，配套 Python 小脚本导出有序空节点/点列 JSON，直接喂给 <code>CatmullRomCurve3</code> 与 Unity Splines。</li>
+        </ul>
+      </div>
+      <div class="open-item neutral">
+        <h3>同源导出 Unity FBX</h3>
+        <ul>
+          <li>保留高分辨率原始贴图与 <code>.blend</code> 源文件在 Git LFS。</li>
+          <li>若第 8 周转入路径 U，可一键批量导出 FBX（或直接用 glTFast 载入未二次烘焙的 GLB），资产复用率达 90%–100%。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="code-panel" style="margin-top: 18px;">
+      <span class="code-label">tools/asset-pipeline · gltf-transform 优化与校验脚本</span>
+<pre><span class="jc"># 1. Meshopt 几何压缩 + KTX2 (Basis Universal) 贴图压缩，适合 Web 与移动端 GPU 解码</span>
+gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress ktx2
+
+<span class="jc"># 2. CI 自动化校验（node tools/asset-pipeline/validate-glb.mjs）：</span>
+<span class="jc">#    - 解析 glTF JSON，拦截缺失 SM_/SK_/M_ 命名规范的节点</span>
+<span class="jc">#    - 单角色/载具面数校验（波比 ≤ 14k、小金毛 ≤ 8k、常规道具 ≤ 5k tris）</span>
+<span class="jc">#    - 贴图尺寸上限（常规 ≤ 1024px，主角图集 ≤ 2048px，且必为 2 的幂次）</span>
+<span class="jc">#    - 强制确认所有纹理均为 KTX2 格式，禁止遗留未压缩 PNG/JPEG</span></pre>
+    </div>
+  </section>
+
+  <!-- Section 7: Full-bleed Band - Learning, Voice, Save & Compliance (Web) -->
+  <section class="full-band">
+    <span class="sec-num">SECTION 07 · LEARNING, VOICE, SAVE &amp; COMPLIANCE (WEB)</span>
+    <h2>学习引擎、语音、存档与合规（Web 实现）</h2>
+    <p class="measure">Phase A 在浏览器环境中完整落地“零红叉微交互、本地加密双槽、合规前置”设计，并正视 Safari 内存与存储清理限制。</p>
+
+    <div class="band-grid">
+      <div class="band-col">
+        <h3>Vue 3 微交互组件与 core 绑定</h3>
+        <p><code>ScannerEye</code>（世界坐标投影到屏幕叠加中英拼音标签）与 <code>DragTray</code>（触控拖拽硬币/积木）全部由 Vue 3 实现，仅通过 props 接收 <code>core</code> 生成的 <code>QuestionInstance</code> 并把结果传回 <code>submitAnswer()</code>。3D 画布不感知任何题目文案与 UI 布局，后续在路径 U 中只需替换 UI 层。</p>
+      </div>
+      <div class="band-col">
+        <h3>sherpa-onnx WASM Spike 与兜底</h3>
+        <p>W5–W6 在 Web Worker 中评估 <strong>sherpa-onnx WASM</strong> 关键词识别体积、冷启动与 iPad Safari 麦克风兼容表现。仅作为技术 Spike，<strong>V0.5 验收以“听示范点选跟读”兜底按钮为准</strong>；音频全程仅在内存 RingBuffer 处理，推理即清零，不上传、不落盘。</p>
+      </div>
+      <div class="band-col">
+        <h3>IndexedDB + WebCrypto 与 Safari 清理对策</h3>
+        <p>采用 <code>idb-keyval</code> + <strong>WebCrypto AES-GCM</strong> 双键位（槽位 <code>A/B</code> 原子切换）写入存档，防止强退坏档。针对 <strong>iOS Safari 长期未访问可能自动清理站点存储</strong>的风险，主动调用 <code>navigator.storage.persist()</code> 并提供<strong>家长端“导出/输入恢复码”</strong>作为兜底方案。</p>
+      </div>
+      <div class="band-col">
+        <h3>隐私合规（Web 同样适用）</h3>
+        <p>严格零第三方广告/统计 SDK，不收集姓名/手机号/定位，麦克风仅在家长同意后开启。<strong>法务确认提醒：</strong>即使以网页/H5 或 PWA 形式面向公众发布，国内商业化运营同样需由法务专项评估<strong>游戏版号、软著、未成年人防沉迷与实名认证</strong>等适用要求（本文不下资质结论）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 8: Week 8 Engine Decision Gate -->
+  <section class="sec">
+    <span class="sec-num">SECTION 08 · WEEK 8 ENGINE DECISION GATE</span>
+    <h2>第 8 周引擎决策门</h2>
+    <p class="measure">决策门必须依靠<strong>真机数据与客观规则</strong>而非个人偏好拍板：先检验“硬性触发条件”，未触发再走百分制加权评分。</p>
+
+    <div class="callout coral" style="margin-top: 14px;">
+      <strong>硬性触发条件（任一成立，直接选择路径 U 迁移 Unity，不再计分）：</strong>
+      <ul style="margin-top: 6px; margin-bottom: 0;">
+        <li>iPad 第 9 代 Safari 切片帧率<strong>持续 &lt; 40fps</strong>，且执行降级优化后无实质改善；</li>
+        <li>单标签页运行内存 <strong>&gt; 1.2GB</strong> 或在连续 15 分钟漫游中出现页面崩溃/重载；</li>
+        <li>按 V0.5 实测密度推算，V1.0 全岛经分块流式加载后，<strong>单区 chunk 仍 &gt; 150MB</strong>；</li>
+        <li>业务与发行确定以 <strong>App Store / 应用商店完整商业版</strong> 为主，且必须完整落地 V3.0 全开放世界。</li>
+      </ul>
+    </div>
+
+    <div class="table-wrap" style="margin-top: 20px;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 17%;">评分维度</th>
+            <th style="width: 8%;">权重</th>
+            <th style="width: 21%;">优（满分）</th>
+            <th style="width: 21%;">良（70% 分）</th>
+            <th style="width: 18%;">差（≤30% 分）</th>
+            <th style="width: 15%;">数据来源</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>真机性能</td>
+            <td class="nowrap">25 分</td>
+            <td>iPad 第 9 代 p50 ≥55fps、p5 ≥45fps</td>
+            <td>p50 45–54fps，偶有小波动</td>
+            <td>p50 40–44fps 或明显发热</td>
+            <td>真机采样报告</td>
+          </tr>
+          <tr>
+            <td>内存稳定性</td>
+            <td class="nowrap">15 分</td>
+            <td>峰值 ≤800MB，往返 5 次零泄漏</td>
+            <td>峰值 800MB–1.0GB</td>
+            <td>接近 1.0–1.2GB</td>
+            <td>Instruments/DevTools</td>
+          </tr>
+          <tr>
+            <td>加载体验</td>
+            <td class="nowrap">10 分</td>
+            <td>切片 ≤40MB，4G 首屏 ≤10s</td>
+            <td>40–60MB，10–15s</td>
+            <td>&gt;60MB 或 &gt;15s</td>
+            <td>Playwright 限速</td>
+          </tr>
+          <tr>
+            <td>FPV 防晕与手感</td>
+            <td class="nowrap">15 分</td>
+            <td>10 名儿童 0 眩晕，1min 自主上手</td>
+            <td>≤1 人轻微不适，调参数可解</td>
+            <td>≥2 人明显不适</td>
+            <td>W8 儿童试玩记录</td>
+          </tr>
+          <tr>
+            <td>开发速度</td>
+            <td class="nowrap">15 分</td>
+            <td>按时完成全部切片+2 个 Spike</td>
+            <td>核心切片完成，延后 1 项</td>
+            <td>核心功能严重延期</td>
+            <td>Sprint 燃尽图</td>
+          </tr>
+          <tr>
+            <td>目标渠道匹配</td>
+            <td class="nowrap">10 分</td>
+            <td>网页/微信/PWA 为主传播核心</td>
+            <td>Web 与商店各半</td>
+            <td>明确商店独占</td>
+            <td>业务与发行访谈</td>
+          </tr>
+          <tr>
+            <td>团队技能匹配</td>
+            <td class="nowrap">10 分</td>
+            <td>现有前端/图形团队可满速推进</td>
+            <td>需少量外援补强物理/TA</td>
+            <td>短期难以补齐 WebGL 人才</td>
+            <td>团队盘点</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size: 13.5px; color: var(--mute); margin-top: 8px;"><strong>判定规则：</strong>总分满分 100 分；<strong>≥ 70 分选择路径 W（Three.js 生产版）</strong>，<strong>&lt; 70 分选择路径 U（迁移 Unity 6）</strong>。</p>
+
+    <div class="cols-2" style="margin-top: 18px;">
+      <div class="open-item">
+        <h3>评审流程与产物</h3>
+        <ol>
+          <li><strong>W7</strong>：在基准真机采集完整性能/内存/加载 JSON 报告。</li>
+          <li><strong>W8 前半</strong>：完成 10 名 6–10 岁儿童试玩与家长访谈。</li>
+          <li><strong>W8 末</strong>：制作人、主程、TA 三方召开决策门评审，签发<strong>《引擎决策记录》（ADR）</strong>归档至仓库，作为 Phase B 唯一立项依据。</li>
+        </ol>
+      </div>
+      <div class="code-panel">
+        <span class="code-label">gate-metrics.json 采样报告示例</span>
+<pre>{
+  <span class="jk">"device"</span>: <span class="js">"iPad_9th_Safari"</span>,
+  <span class="jk">"fpsP50"</span>: <span class="jn">52</span>, <span class="jk">"fpsP5"</span>: <span class="jn">43</span>,
+  <span class="jk">"peakMemoryMB"</span>: <span class="jn">780</span>,
+  <span class="jk">"initialDownloadMB"</span>: <span class="jn">46</span>,
+  <span class="jk">"firstPlayableSec4G"</span>: <span class="jn">11.4</span>,
+  <span class="jk">"nauseaCount"</span>: <span class="jn">0</span>, <span class="jk">"testerCount"</span>: <span class="jn">10</span>,
+  <span class="jk">"weeklyVelocityPoints"</span>: <span class="jn">18</span>,
+  <span class="jk">"hardTriggerHit"</span>: <span class="jn">false</span>
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 9: Phase B Two Paths -->
+  <section class="sec">
+    <span class="sec-num">SECTION 09 · PHASE B PATHS</span>
+    <h2>Phase B 两条路径</h2>
+    <p class="measure">无论第 8 周选中哪条路径，前期积累的 Blender 资产、题库调参 JSON 与 Golden 测试用例均可延续使用。</p>
+
+    <div class="cols-2" style="margin-top: 16px;">
+      <div class="open-item">
+        <h3>路径 W：Three.js 生产版（V1.0：M3–M5）</h3>
+        <ul>
+          <li><strong>范围收敛</strong>：海岛按功能区拆分为 chunk 进行<strong>分块流式加载 + 邻区预取</strong>；同屏载具严格 <strong>≤ 2 台</strong>；整体画质较 PC 端低一档。</li>
+          <li><strong>发布形态</strong>：<strong>PWA 网页版</strong>（即点即玩/微信传播）+ <strong>Capacitor 打包 iOS / Android</strong> 壳上架商店。</li>
+          <li><strong>图形演进</strong>：持续观察 iOS/Android 浏览器支持情况，成熟后渐进启用 <strong>WebGPU</strong> 渲染后端，保留 WebGL 回退。</li>
+        </ul>
+      </div>
+      <div class="open-item coral">
+        <h3>路径 U：迁移 Unity 6 LTS（迁移 M3 + V1.0：M3–M6）</h3>
+        <ul>
+          <li><strong>迁移期（M3，约 3–4 周）</strong>：将 <code>packages/core</code> 1:1 翻译为 C# 并跑通全部 <code>tests/golden</code> 用例；批量导入 FBX（或 glTFast 载入 GLB）；重写 Toon-PBR Shader Graph；用 Cinemachine 3 与自研射线悬挂重建相机和载具。</li>
+          <li><strong>后续交付</strong>：V1.0 顺延为 <strong>M3–M6</strong>，V2.0/V3.0 全面按 <a href="tech_design_v1_0.html" style="color: var(--accent-2-text); font-weight: 700; text-decoration: underline;">TDD V1.0（Unity 版）</a> 执行，完整承接 12 大分区与原生商店体验。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-top: 22px;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 24%;">资产 / 代码模块</th>
+            <th style="width: 18%;">路径 W（Three.js）</th>
+            <th style="width: 26%;">路径 U（迁移 Unity）</th>
+            <th style="width: 32%;">跨路径复用率说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Blender 源文件（.blend）</td>
+            <td>100% 沿用</td>
+            <td>100% 沿用</td>
+            <td>双路径 <strong>100%</strong> 唯一源头</td>
+          </tr>
+          <tr>
+            <td>GLB 模型与动画</td>
+            <td>100% 沿用</td>
+            <td>约 90%（glTFast 或重导 FBX）</td>
+            <td>仅个别节点/骨骼层级微调</td>
+          </tr>
+          <tr>
+            <td>贴图与 Ramp 渐变图</td>
+            <td>100% 沿用</td>
+            <td>100% 沿用（转 ASTC 压缩）</td>
+            <td>颜色与遮罩资产 <strong>100%</strong> 复用</td>
+          </tr>
+          <tr>
+            <td>JSON 题库与调参表</td>
+            <td>100% 沿用</td>
+            <td>100% 沿用</td>
+            <td><code>packages/content</code> <strong>100%</strong> 零改动复用</td>
+          </tr>
+          <tr>
+            <td><code>core</code> 业务逻辑</td>
+            <td>100% 沿用</td>
+            <td>翻译为 C#</td>
+            <td><strong>逻辑设计 100% / 代码 0%</strong>（golden 保证一致）</td>
+          </tr>
+          <tr>
+            <td>Shader 着色器</td>
+            <td>100% 沿用</td>
+            <td>Shader Graph / HLSL 重写</td>
+            <td>参数与效果基准复用，代码重写</td>
+          </tr>
+          <tr>
+            <td>相机 / 载具 / UI 代码</td>
+            <td>100% 沿用</td>
+            <td>按 Cinemachine / uGUI 重写</td>
+            <td>参数配置 JSON 复用，胶水层丢弃重建</td>
+          </tr>
+          <tr>
+            <td>测试集（golden JSON）</td>
+            <td>100% 沿用（Vitest）</td>
+            <td>golden JSON 复用（UTF）</td>
+            <td>核心验收用例 <strong>100%</strong> 跨语言复用</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure style="margin-top: 26px;">
+      <div class="fig-title">双轨总体甘特图（M1–M14，路径 W 与路径 U 并行对照）</div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 300" width="100%" role="img" aria-label="双轨总体甘特图：Phase A 后分叉路径 W 与路径 U">
+          <!-- Months 0..14: x=140..700 => 40px per month -->
+          <line x1="140" y1="36" x2="140" y2="246" stroke="#C8D6E2" stroke-width="1"/>
+          <line x1="220" y1="36" x2="220" y2="246" stroke="#D9533F" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <line x1="300" y1="36" x2="300" y2="246" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="380" y1="36" x2="380" y2="246" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="460" y1="36" x2="460" y2="246" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="540" y1="36" x2="540" y2="246" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="620" y1="36" x2="620" y2="246" stroke="#E2EBF2" stroke-width="1"/>
+          <line x1="700" y1="36" x2="700" y2="246" stroke="#C8D6E2" stroke-width="1"/>
+
+          <!-- Month ticks -->
+          <text x="140" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M0</text>
+          <text x="220" y="24" text-anchor="middle" fill="#9C2A19" font-size="10.5" font-weight="700" font-family="Syne, sans-serif">M2◆</text>
+          <text x="260" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M3</text>
+          <text x="340" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M5</text>
+          <text x="380" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M6</text>
+          <text x="500" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M9</text>
+          <text x="540" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M10</text>
+          <text x="660" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M13</text>
+          <text x="700" y="24" text-anchor="middle" fill="#445B6E" font-size="10.5" font-family="Syne, sans-serif">M14</text>
+
+          <!-- Phase A Row -->
+          <text x="128" y="70" text-anchor="end" fill="#0C1C29" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">Phase A 原型</text>
+          <rect x="140" y="50" width="28" height="30" rx="3" fill="#0D2233"/>
+          <rect x="170" y="50" width="26" height="30" rx="3" fill="#0B8393"/>
+          <rect x="198" y="50" width="22" height="30" rx="3" fill="#1F4469"/>
+          <text x="180" y="96" text-anchor="middle" fill="#445B6E" font-size="10" font-family="Noto Sans SC, sans-serif">W1–8 骨架 · 玩法 · 验收</text>
+          <polygon points="220,57 227,65 220,73 213,65" fill="#D9533F"/>
+
+          <!-- Path W Group -->
+          <text x="128" y="142" text-anchor="end" fill="#065763" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">路径 W (Web)</text>
+          <rect x="220" y="122" width="120" height="32" rx="4" fill="#0B8393"/>
+          <text x="280" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Noto Sans SC, sans-serif">V1.0 (M3–M5)</text>
+          <rect x="342" y="122" width="156" height="32" rx="4" fill="#1F4469"/>
+          <text x="420" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Noto Sans SC, sans-serif">V2.0 (M5–M9)</text>
+          <rect x="500" y="122" width="160" height="32" rx="4" fill="#3C3268"/>
+          <text x="580" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Noto Sans SC, sans-serif">V3.0 (M9–M13)</text>
+
+          <!-- Path U Group -->
+          <text x="128" y="206" text-anchor="end" fill="#9C2A19" font-size="12.5" font-weight="700" font-family="Noto Sans SC, sans-serif">路径 U (Unity)</text>
+          <rect x="220" y="186" width="38" height="32" rx="4" fill="#0D2233"/>
+          <text x="239" y="206" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700" font-family="Noto Sans SC, sans-serif">迁移</text>
+          <rect x="260" y="186" width="120" height="32" rx="4" fill="#D9533F"/>
+          <text x="320" y="206" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Noto Sans SC, sans-serif">V1.0 (M3–M6)</text>
+          <rect x="382" y="186" width="156" height="32" rx="4" fill="#A64B3A"/>
+          <text x="460" y="206" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Noto Sans SC, sans-serif">V2.0 (M6–M10)</text>
+          <rect x="540" y="186" width="160" height="32" rx="4" fill="#5D3A58"/>
+          <text x="620" y="206" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Noto Sans SC, sans-serif">V3.0 (M10–M14)</text>
+
+          <line x1="140" y1="246" x2="700" y2="246" stroke="#0C1C29" stroke-width="1.5"/>
+          <text x="420" y="274" text-anchor="middle" fill="#445B6E" font-size="11.5" font-family="Noto Sans SC, sans-serif">◆ M2 末决策门确定后仅执行其中一条路径；路径 U 相比 W 仅多出约 3–4 周迁移期，换取完整原生体验上限</text>
+        </svg>
+      </div>
+    </figure>
+  </section>
+
+  <!-- Section 10: Engineering, Team & Risks -->
+  <section class="sec">
+    <span class="sec-num">SECTION 10 · SPRINTS, TEAM &amp; RISKS</span>
+    <h2>工程化、团队与风险</h2>
+    <p class="measure"><strong>团队配置建议：</strong>Phase A 核心小组 <strong>4–5 人</strong>（前端/图形 2、TA/3D 美术 1–2、策划/教研 1）。若第 8 周转入<strong>路径 U</strong>，需及时补入 <strong>1–2 名 Unity/C# 程序</strong>承担翻译、Shader Graph 与 Cinemachine 重建；若继续路径 W，维持前端主力并按需补充美术产能。</p>
+
+    <h3 style="margin-top: 20px;">Phase A 八周 Sprint 执行计划（表 5）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 12%;">周次</th>
+            <th style="width: 40%;">核心任务</th>
+            <th style="width: 28%;">关键产出</th>
+            <th style="width: 20%;">负责人角色</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="nowrap">W1</td>
+            <td>搭建 pnpm monorepo、Vite、GitHub Actions CI/CD、<code>packages/core</code> 骨架与 Vitest/Playwright</td>
+            <td>可自动部署空白原型 + core 首批单测</td>
+            <td>前端/图形 A</td>
+          </tr>
+          <tr>
+            <td class="nowrap">W1–W3</td>
+            <td>Toon-PBR <code>onBeforeCompile</code> 原型、Blender→GLB 压缩校验管线、小屋街口白盒与红绿灯</td>
+            <td>达标 KTX2/Meshopt GLB 流程 + 白盒可逛</td>
+            <td>TA / 3D 美术 + 前端 B</td>
+          </tr>
+          <tr>
+            <td class="nowrap">W2–W4</td>
+            <td>接入 Rapier WASM、<code>KinematicCharacterController</code>、波比/小金毛导入与自研越肩弹簧臂相机</td>
+            <td>越肩流畅漫游 + 自动回正</td>
+            <td>前端/图形 B</td>
+          </tr>
+          <tr>
+            <td class="nowrap">W3–W6</td>
+            <td>实现 <code>FpvRig</code> 防晕滑草俯冲 + Blender 曲线导出的过山车轨道原型与一键切第三人称</td>
+            <td>第一视角滑草与过山车体验闭环</td>
+            <td>前端/图形 A + 美术</td>
+          </tr>
+          <tr>
+            <td class="nowrap">W4–W7</td>
+            <td>Vue 3 实现 <code>ScannerEye</code> 与 <code>DragTray</code>、接入 <code>LearningService</code>、加密双槽存档与家长门简版</td>
+            <td>各 1 个完整学科互动 + Golden 用例</td>
+            <td>前端 A + 策划/教研</td>
+          </tr>
+          <tr>
+            <td class="nowrap">W5–W6</td>
+            <td>独立技术 Spike：sherpa-onnx WASM 关键词识别、Rapier 轮式载具射线悬挂（不入验收）</td>
+            <td>两份可行性评估简报</td>
+            <td>前端/图形 B</td>
+          </tr>
+          <tr>
+            <td class="nowrap">W7–W8</td>
+            <td>iPad Safari / 骁龙平板性能压测降级、10 名儿童试玩、汇总 <code>gate-metrics.json</code> 与 ADR 评审</td>
+            <td>《引擎决策记录》ADR</td>
+            <td>全员 + 制作人</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top: 28px;">双轨技术与项目风险登记表（表 6）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%;">风险项</th>
+            <th style="width: 8%;">影响</th>
+            <th style="width: 8%;">概率</th>
+            <th style="width: 62%;">工程与管理对策</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>iOS Safari 内存崩溃</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">高</td>
+            <td>严格执行 KTX2/Meshopt 压缩、切片 ≤60MB、生产版按区 chunk 流式卸载；&gt;1.2GB 立即硬触发转路径 U。</td>
+          </tr>
+          <tr>
+            <td>WebGL 性能与发热</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">高</td>
+            <td>DrawCall ≤120、草 ≤60k、禁 raymarch 云；启用 3 步动态降级；持续 &lt;40fps 硬触发转路径 U。</td>
+          </tr>
+          <tr>
+            <td>WebGPU 生态不稳定</td>
+            <td class="nowrap">中</td>
+            <td class="nowrap">高</td>
+            <td>V0.5–V1.0 锁定 <code>WebGLRenderer</code> 为唯一验收后端，WebGPU 仅作渐进增强实验。</td>
+          </tr>
+          <tr>
+            <td>Safari 自动清理 IndexedDB</td>
+            <td class="nowrap">中</td>
+            <td class="nowrap">中</td>
+            <td>申请持久化存储 <code>storage.persist()</code>，并在家长端提供导出/恢复码手动备份能力。</td>
+          </tr>
+          <tr>
+            <td>浏览器麦克风 / WASM 语音性能</td>
+            <td class="nowrap">中</td>
+            <td class="nowrap">高</td>
+            <td>W5–W6 仅做 Spike；始终保留“听示范点选跟读”兜底流程，不阻断 V0.5/V1.0 验收。</td>
+          </tr>
+          <tr>
+            <td>迁移 Unity 返工成本</td>
+            <td class="nowrap">中</td>
+            <td class="nowrap">中</td>
+            <td>坚持 <code>packages/core</code> 引擎无关与 Blender 单源；用 <code>tests/golden</code> 将迁移期压缩在 3–4 周内。</td>
+          </tr>
+          <tr>
+            <td>原型代码被当生产代码沿用</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">高</td>
+            <td>书面约定：除 <code>core</code>、<code>content</code> 与 Blender 资产外，Phase A 原型胶水代码在路径 U 下直接丢弃重建。</td>
+          </tr>
+          <tr>
+            <td>范围蔓延失控</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">高</td>
+            <td>严守 Phase A“只回答 5 个问题”边界，任何新增场景与载具一律排入第 8 周决策门之后。</td>
+          </tr>
+          <tr>
+            <td>版号 / 隐私合规风险</td>
+            <td class="nowrap">高</td>
+            <td class="nowrap">中</td>
+            <td>零第三方 SDK、端侧处理无留存；无论 Web 或 App 上架，均须立项期交法务评估版号、软著与防沉迷要求。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="doc-foot">
+    <span>《光之积木岛》技术方案 · <strong>TDD V1.1（双轨版）</strong></span>
+    <span>追溯：GDD V1.3 · 路径 U 附录：<a href="tech_design_v1_0.html" style="color: var(--ink); font-weight: 700;">TDD V1.0 (Unity)</a>（2026-12）</span>
+  </footer>
+
+</main>
+</body>
+</html>

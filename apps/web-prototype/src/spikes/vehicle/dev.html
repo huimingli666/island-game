@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>T16 · Rapier 轮式载具 Spike（独立验证页）</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #bfe2ff; }
+      #spike-root { width: 100vw; height: 100vh; }
+    </style>
+  </head>
+  <body>
+    <!--
+      T16 独立开发/验证页（仅 vite dev 可访问，不进入 vite build 的 index.html 产物）：
+        pnpm --filter web-prototype exec vite --host 127.0.0.1 --port 5178
+        http://127.0.0.1:5178/src/spikes/vehicle/dev.html
+      主控接入方式见 docs/spikes/rapier_vehicle_report.md 与 mountVehicleSpike.ts 头部注释。
+    -->
+    <div id="spike-root"></div>
+    <script type="module" src="./dev.ts"></script>
+  </body>
+</html>
